@@ -27,6 +27,7 @@ const additions = {
     Year: 'שנה',
     Month: 'חודש',
     JerusalemTimesNotice: 'הזמנים מחושבים לפי ירושלים. כדי לחשב לפי המיקום שלך, יש לאפשר מיקום בהגדרות.',
+    EndOfShmaSoonNotice: 'סוף זמן קריאת שמע בעוד {0} דק׳ ({1})',
     CompassPermissionNeeded: 'כדי להציג את הכיוון יש לאפשר גישה לחיישני התנועה.',
     CameraNotSupported: 'המצלמה אינה זמינה במכשיר הזה.',
     CameraPermissionNeeded: 'כדי להציג את המראה יש לאפשר גישה למצלמה.',

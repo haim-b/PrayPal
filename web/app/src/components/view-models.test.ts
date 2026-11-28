@@ -4,7 +4,7 @@ import { DummyLogger } from 'logger-interface';
 import { SingleConcurrentInteractionManager } from 'mvvm-mobx';
 import type { RoutesManager } from 'mvvm-lib-local';
 import { runInAction } from 'mobx';
-import type { CompassService, PermissionsService, TelemetryService } from '@praypal/contracts';
+import { Prayer, type CompassService, type PermissionsService, type TelemetryService } from '@praypal/contracts';
 import '../i18n';
 import type { LocationManager } from '../managers/location/LocationManager';
 import type { PrayersManager } from '../managers/prayers/PrayersManager';
@@ -16,6 +16,8 @@ import { CalendarViewModel } from './pages/calendar/CalendarViewModel';
 import { CompassViewModel } from './pages/prayer-direction/CompassViewModel';
 import { PrayerDirectionViewModel } from './pages/prayer-direction/PrayerDirectionViewModel';
 import { PsalmsSelectionViewModel } from './pages/psalms/PsalmsSelectionViewModel';
+import { getShmaMinutesLeft, SummaryViewModel } from './pages/summary/SummaryViewModel';
+import { createJewishCalendar, type DayJewishInfo } from '@praypal/content';
 
 function fakeSettings(firstRun = false): SettingsManager {
     const values: AppSettings = { ...DEFAULT_SETTINGS };
@@ -194,5 +196,78 @@ describe('CalendarViewModel', () => {
         expect(calendar.nextMonthCommand.canExecute()).toBe(true);
         await calendar.nextMonthCommand.execute();
         expect(calendar.month).toBe(6);
+    });
+});
+
+describe('SummaryViewModel Shma notice', () => {
+    const END_OF_SHMA = new Date(2026, 10, 29, 9, 0);
+
+    const fakeZmanim = (): ZmanimManager => ({
+        getPosition: async () => ({ position: { latitude: 31.78, longitude: 35.22 }, isDeviceLocation: true }),
+        getDayInfo: async (_critical, now) =>
+            ({ jewishCalendar: createJewishCalendar(now ?? new Date(), true) }) as DayJewishInfo,
+        getShacharitInfo: async () => ({
+            prayer: Prayer.Shacharit,
+            start: new Date(2026, 10, 29, 6, 0),
+            end: new Date(2026, 10, 29, 10, 0),
+            endOfShma: END_OF_SHMA,
+        }),
+        getMinchaInfo: async () => undefined,
+        getArvitInfo: async () => undefined,
+        getUpcomingPrayers: async () => [],
+        getCurrentPrayer: async () => undefined,
+        getSunrise: async () => undefined,
+        getSunset: async () => undefined,
+        getCandleLighting: async () => undefined,
+        getNightChatzot: async () => undefined,
+    });
+
+    const createSummary = () =>
+        new SummaryViewModel(
+            fakeZmanim(),
+            fakeSettings(),
+            routes,
+            { trackError: vi.fn(), trackEvent: vi.fn() } as TelemetryService,
+            new SingleConcurrentInteractionManager(),
+            new DummyLogger(),
+        );
+
+    const showAt = async (vm: SummaryViewModel, time: Date) => {
+        vi.setSystemTime(time);
+        runInAction(() => {
+            vm.isActive = false;
+            vm.groups = [];
+        });
+        runInAction(() => (vm.isActive = true));
+        await vi.waitFor(() => expect(vm.groups.length).toBeGreaterThan(0));
+    };
+
+    it('counts the minutes only within the last 15', () => {
+        expect(getShmaMinutesLeft(END_OF_SHMA, new Date(2026, 10, 29, 8, 44))).toBeUndefined();
+        expect(getShmaMinutesLeft(END_OF_SHMA, new Date(2026, 10, 29, 8, 45))).toBe(15);
+        expect(getShmaMinutesLeft(END_OF_SHMA, new Date(2026, 10, 29, 8, 59, 30))).toBe(1);
+        expect(getShmaMinutesLeft(END_OF_SHMA, END_OF_SHMA)).toBeUndefined();
+        expect(getShmaMinutesLeft(undefined, END_OF_SHMA)).toBeUndefined();
+    });
+
+    it('shows the notice near the end of Shma until dismissed', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        try {
+            const vm = createSummary();
+
+            await showAt(vm, new Date(2026, 10, 29, 8, 30));
+            expect(vm.shmaNotice).toBeUndefined();
+
+            await showAt(vm, new Date(2026, 10, 29, 8, 50));
+            await vi.waitFor(() => expect(vm.shmaNotice).toContain('10'));
+
+            await vm.dismissShmaNoticeCommand.execute();
+            expect(vm.shmaNotice).toBeUndefined();
+
+            await showAt(vm, new Date(2026, 10, 29, 8, 55));
+            expect(vm.shmaNotice).toBeUndefined();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

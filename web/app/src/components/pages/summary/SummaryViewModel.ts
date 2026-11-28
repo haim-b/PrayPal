@@ -25,6 +25,19 @@ import { goToTarget, openText, type OpenTarget } from '../../common/open-target'
 /** How often the summary is rebuilt while it is shown, so "now" stays current. */
 const REFRESH_MS = 60 * 1000;
 
+/** How long before the end of Shma's time the summary warns about it. */
+export const SHMA_WARNING_MS = 15 * 60 * 1000;
+
+/** Whole minutes left until `endOfShma` when it is within the warning window, otherwise undefined. */
+export function getShmaMinutesLeft(endOfShma: Date | undefined, now: Date): number | undefined {
+    if (!endOfShma) {
+        return undefined;
+    }
+
+    const left = endOfShma.getTime() - now.getTime();
+    return left > 0 && left <= SHMA_WARNING_MS ? Math.ceil(left / 60000) : undefined;
+}
+
 /** The first tab: what to pray now, today's times and this week's Parasha (`SummaryPageViewModel.cs`). */
 @injectable()
 export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
@@ -33,10 +46,17 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
     @observable dateTitle: string | undefined = undefined;
     /** Shown when the times are for Jerusalem, because the device location is off. */
     @observable locationNotice: string | undefined = undefined;
+    /** Shown when the time for Shacharit's Shma is about to pass (issue #55). */
+    @observable shmaNotice: string | undefined = undefined;
+
+    readonly dismissShmaNoticeCommand: RelayCommand;
 
     readonly openCommand: RelayCommand<OpenTarget>;
 
     private refreshTimer: ReturnType<typeof setInterval> | undefined;
+    /** The end of Shma whose warning the user dismissed, so it stays hidden until the next day's. */
+    private dismissedEndOfShma: number | undefined;
+    private currentEndOfShma: number | undefined;
 
     constructor(
         @inject(ZmanimManager) private readonly zmanimManager: ZmanimManager,
@@ -48,6 +68,7 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
     ) {
         super(interactionManager, logger);
         this.openCommand = new RelayCommand((target) => this.open(target));
+        this.dismissShmaNoticeCommand = new RelayCommand(() => this.dismissShmaNotice());
         makeObservable(this);
         handleActiveAwareWithCallback(
             this,
@@ -87,9 +108,16 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
         const nowTitles = new Set(nowItems.map((item) => item.title));
         const todayItems = (await this.getTodayItems(jc)).filter((item) => !nowTitles.has(item.title));
         const weekItems = await this.getWeekItems(jc, now);
+        const endOfShma = (await this.zmanimManager.getShacharitInfo(now))?.endOfShma;
 
         runInAction(() => {
             this.locationNotice = isDeviceLocation ? undefined : t('JerusalemTimesNotice');
+            this.currentEndOfShma = endOfShma?.getTime();
+            const minutesLeft = getShmaMinutesLeft(endOfShma, now);
+            this.shmaNotice =
+                endOfShma && minutesLeft !== undefined && this.dismissedEndOfShma !== this.currentEndOfShma
+                    ? tf('EndOfShmaSoonNotice', minutesLeft, formatTime(endOfShma))
+                    : undefined;
             this.groups = [
                 new ListGroupViewModel(t('SummaryNowTitle'), nowItems),
                 new ListGroupViewModel(t('SummaryTodayTitle'), todayItems),
@@ -194,6 +222,11 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
         }
 
         return `${getDafYomi(civil)} (${formatHebrewDate(civil)})`;
+    }
+
+    @action private dismissShmaNotice(): void {
+        this.dismissedEndOfShma = this.currentEndOfShma;
+        this.shmaNotice = undefined;
     }
 
     private open(target: OpenTarget): void {

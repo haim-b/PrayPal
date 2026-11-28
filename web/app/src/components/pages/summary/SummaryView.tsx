@@ -19,6 +19,13 @@ export const SummaryView = observer(({ viewModel: vm }: PropsWithViewModel<Summa
                     {vm.dateTitle}
                 </Heading>
             )}
+            {vm.shmaNotice && (
+                <Box px="4" pt="3">
+                    <Notice status="warning" onDismiss={() => void vm.dismissShmaNoticeCommand.execute()}>
+                        {vm.shmaNotice}
+                    </Notice>
+                </Box>
+            )}
             {vm.locationNotice && (
                 <Box px="4" pt="3">
                     <Notice>{vm.locationNotice}</Notice>
