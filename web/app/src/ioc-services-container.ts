@@ -6,6 +6,7 @@ import {
     ExternalLinksService,
     LocationService,
     PermissionsService,
+    ScreenWakeService,
     SettingsService,
     TelemetryService,
     TextResourcesService,
@@ -19,6 +20,7 @@ import {
     MediaDevicesCameraProxy,
     PermissionsProxy,
     PreferencesSettingsProxy,
+    ScreenWakeLockProxy,
     SentryTelemetryProxy,
 } from '@praypal/proxies';
 
@@ -40,5 +42,6 @@ export function registerServices(container: Container): void {
     registerProxy(CameraService, MediaDevicesCameraProxy);
     registerProxy(TextResourcesService, BundledTextResourcesProxy);
     registerProxy(ExternalLinksService, BrowserExternalLinksProxy);
+    registerProxy(ScreenWakeService, ScreenWakeLockProxy);
     registerProxy<TelemetryService>(TelemetryService, useSentry ? SentryTelemetryProxy : ConsoleTelemetryProxy);
 }

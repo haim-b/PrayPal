@@ -12,7 +12,7 @@ import {
     type RouteParams,
     type RouteParamsAware,
 } from 'mvvm-lib-local';
-import { BookNames, isTextContent, type Paragraph, type SpecialContentKind, type TextDocument } from '@praypal/contracts';
+import { BookNames, isTextContent, ScreenWakeService, type Paragraph, type SpecialContentKind, type TextDocument } from '@praypal/contracts';
 import { t } from '../../../i18n';
 import { PrayersManager } from '../../../managers/prayers/PrayersManager';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
@@ -85,6 +85,7 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
         @inject(factory(TefillinMirrorViewModel)) private readonly mirrorFactory: () => TefillinMirrorViewModel,
         @inject(factory(CompassViewModel)) private readonly compassFactory: () => CompassViewModel,
         @inject(NotificationsInteractionManager) private readonly notifications: InteractionManager,
+        @inject(ScreenWakeService) private readonly screenWake: ScreenWakeService,
         @inject(RoutesManager) routesManager: RoutesManager,
         @inject(InteractionManager) interactionManager: InteractionManager,
         @inject(Logger) logger: Logger,
@@ -92,7 +93,15 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
         super(interactionManager, logger, routesManager);
         this.useLargeFont = settingsManager.get('useLargeFont');
         makeObservable(this);
-        handleActiveAwareWithCallback(this, () => void this.generate());
+        // Within a prayer the screen stays on; elsewhere the device's own timeout applies (issue #50).
+        handleActiveAwareWithCallback(
+            this,
+            () => {
+                void this.screenWake.keepOn();
+                void this.generate();
+            },
+            () => void this.screenWake.allowSleep(),
+        );
     }
 
     @computed get title(): string {

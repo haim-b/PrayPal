@@ -54,6 +54,16 @@ export interface TelemetryService {
 }
 export const TelemetryService = Symbol.for('TelemetryService');
 
+/** Keeps the screen from turning off. Where it isn't supported, both calls do nothing. */
+export interface ScreenWakeService {
+    readonly isSupported: boolean;
+    /** Keeps the screen on until `allowSleep`, also after the app returns from the background. */
+    keepOn(): Promise<void>;
+    /** Back to the device's own screen timeout. */
+    allowSleep(): Promise<void>;
+}
+export const ScreenWakeService = Symbol.for('ScreenWakeService');
+
 export interface ExternalLinksService {
     openEmail(to: string, subject?: string): Promise<void>;
     openUrl(url: string): Promise<void>;

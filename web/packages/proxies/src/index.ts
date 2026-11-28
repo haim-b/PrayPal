@@ -6,3 +6,4 @@ export * from './MediaDevicesCameraProxy';
 export * from './BundledTextResourcesProxy';
 export * from './SentryTelemetryProxy';
 export * from './BrowserExternalLinksProxy';
+export * from './ScreenWakeLockProxy';

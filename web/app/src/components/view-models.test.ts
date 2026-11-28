@@ -4,7 +4,7 @@ import { DummyLogger } from 'logger-interface';
 import { SingleConcurrentInteractionManager } from 'mvvm-mobx';
 import type { RoutesManager } from 'mvvm-lib-local';
 import { runInAction } from 'mobx';
-import { Prayer, type CompassService, type PermissionsService, type TelemetryService } from '@praypal/contracts';
+import { Prayer, type CompassService, type PermissionsService, type ScreenWakeService, type TelemetryService } from '@praypal/contracts';
 import '../i18n';
 import type { LocationManager } from '../managers/location/LocationManager';
 import type { PrayersManager } from '../managers/prayers/PrayersManager';
@@ -18,6 +18,8 @@ import { PrayerDirectionViewModel } from './pages/prayer-direction/PrayerDirecti
 import { PsalmsSelectionViewModel } from './pages/psalms/PsalmsSelectionViewModel';
 import { getShmaMinutesLeft, SummaryViewModel } from './pages/summary/SummaryViewModel';
 import { PULL_THRESHOLD, pullOffset } from './common/PullToRefresh';
+import { TextReaderViewModel } from './pages/text-reader/TextReaderViewModel';
+import type { TefillinMirrorViewModel } from './pages/text-reader/TefillinMirrorViewModel';
 import { createJewishCalendar, type DayJewishInfo } from '@praypal/content';
 
 function fakeSettings(firstRun = false): SettingsManager {
@@ -324,5 +326,38 @@ describe('pull to refresh', () => {
         expect(pullOffset(40)).toBe(20);
         expect(pullOffset(2 * PULL_THRESHOLD)).toBe(PULL_THRESHOLD);
         expect(pullOffset(1000)).toBeLessThan(2 * PULL_THRESHOLD);
+    });
+});
+
+describe('TextReaderViewModel', () => {
+    it('keeps the screen on only while a text is shown', async () => {
+        const screenWake: ScreenWakeService = { isSupported: true, keepOn: vi.fn(async () => {}), allowSleep: vi.fn(async () => {}) };
+        const prayers: PrayersManager = {
+            hasText: () => true,
+            generate: async () => ({ document: { title: 'שחרית', hasGroups: false, sections: [] }, failed: false }),
+            getContentContext: async () => {
+                throw new Error('unused');
+            },
+        };
+        const reader = new TextReaderViewModel(
+            prayers,
+            fakeSettings(),
+            () => ({}) as TefillinMirrorViewModel,
+            () => ({}) as CompassViewModel,
+            new SingleConcurrentInteractionManager(),
+            screenWake,
+            routes,
+            new SingleConcurrentInteractionManager(),
+            new DummyLogger(),
+        );
+        reader.setRouteParams({ textName: 'Shacharit' });
+        expect(screenWake.keepOn).not.toHaveBeenCalled();
+
+        runInAction(() => (reader.isActive = true));
+        expect(screenWake.keepOn).toHaveBeenCalledTimes(1);
+        expect(screenWake.allowSleep).not.toHaveBeenCalled();
+
+        runInAction(() => (reader.isActive = false));
+        expect(screenWake.allowSleep).toHaveBeenCalledTimes(1);
     });
 });
