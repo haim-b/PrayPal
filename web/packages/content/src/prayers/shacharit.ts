@@ -5,7 +5,7 @@ import { cloneCalendar, legacyIsCholHamoed, legacyIsErevYomTov, legacyYomTovInde
 import { getMoedTitleKey } from '../day/day-rules';
 import { csFormat, DayOfWeek, NEW_LINE, substring } from './cs';
 import type { ContentContext } from './context';
-import { ParagraphModel, RunModel, SpanModel, SpecialControlModel } from './models';
+import { ParagraphModel, RunModel, SpanModel, SpecialControlModel, sectionedSpan } from './models';
 import { Parashot } from './parashot';
 import { SpansPrayerBase } from './PrayerBase';
 import { isDayAfterYomKippur, isMussafDay, isTfillinDay, shouldSayLeDavid } from './PrayersHelper';
@@ -171,6 +171,9 @@ export abstract class ShacharitBase extends SpansPrayerBase {
 
         // קריאת התורה
         const torahReadingAdded = this.addTorahReading();
+
+        // קינות
+        this.addKinnot();
 
         // אשרי
         this.addSpan(A.AshreyTitle, T.Ashrey);
@@ -512,17 +515,20 @@ export abstract class ShacharitBase extends SpansPrayerBase {
             return;
         }
 
-        const slichot = new SpanModel(this.ctx.slichotTitle);
-        for (const section of text.split(/^## /m).filter((s) => s.trim())) {
-            const [title, ...rest] = section.split('\n');
-            rest.join('\n')
-                .split(/\n\s*\n/)
-                .map((p) => p.trim())
-                .filter((p) => p)
-                .forEach((paragraph, index) => slichot.add(new ParagraphModel(index === 0 ? title.trim() : null, paragraph)));
-        }
+        this.items.push(sectionedSpan(this.ctx.slichotTitle, text));
+    }
 
-        this.items.push(slichot);
+    /** The set of Kinnot said after the Torah reading on Tisha B'Av, if this nusach has one. */
+    protected kinnotSet(): string | undefined {
+        return undefined;
+    }
+
+    protected addKinnot(): void {
+        const set = this.dayInfo.yomTov === JewishCalendar.TISHA_BEAV ? this.kinnotSet() : undefined;
+        const text = set ? this.ctx.kinnotText(set) : undefined;
+        if (text) {
+            this.items.push(sectionedSpan(this.ctx.kinnotTitle, text));
+        }
     }
 
     protected abstract shouldAddHallelBlessing(hallelMode: HallelMode): boolean;
@@ -768,6 +774,11 @@ export class ShacharitSfard extends ShacharitBase {
 
     static readonly nusachs: readonly Nusach[] = [Nusach.Sfard];
 
+    /** Issue #38: the Ashkenaz (Polin) Kinnot, which serve Sfard too; Ashkenaz inherits this. */
+    protected kinnotSet(): string | undefined {
+        return 'AshkenazDay';
+    }
+
     protected getShmoneEsre(prayer: Prayer): ShmoneEsreBase {
         return new ShmoneEsreSfard(this.ctx, prayer);
     }
@@ -1003,6 +1014,9 @@ export class ShacharitAshkenaz extends ShacharitSfard {
         if (torahReadingAdded) {
             lastSpan = this.addTorahReadingEnding();
         }
+
+        // קינות, once the Torah is back in the ark
+        this.addKinnot();
 
         // אשרי
         this.addSpan(A.AshreyTitle, T.Ashrey);

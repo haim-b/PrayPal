@@ -3,7 +3,7 @@ import { HebrewDateFormatter, JewishCalendar } from 'kosher-zmanim';
 import { DayCritical, NotificationException, Nusach, Prayer } from '@praypal/contracts';
 import { cloneCalendar, forwardOneDay, legacyYomTovIndex } from '../day/calendar';
 import { csFormat } from './cs';
-import { ParagraphModel, SpanModel } from './models';
+import { ParagraphModel, sectionedSpan, SpanModel } from './models';
 import { SpansPrayerBase } from './PrayerBase';
 import { shouldSayLeDavid } from './PrayersHelper';
 import { ShmoneEsreAshkenaz, ShmoneEsreBaladi, ShmoneEsreBase, ShmoneEsreEdotHamizrach, ShmoneEsreSfard } from './shmone-esre';
@@ -54,6 +54,9 @@ export abstract class ArvitBase extends SpansPrayerBase {
         }
 
         this.addSpanParagraphs(this.A.KadishShalemTitle, this.H.getFullKadish(dayInfo));
+
+        // קינות, after Eicha
+        this.addKinnot();
 
         this.addPsalm121();
 
@@ -152,6 +155,19 @@ export abstract class ArvitBase extends SpansPrayerBase {
         return false;
     }
 
+    /** The set of Kinnot said on the night of Tisha B'Av, if this nusach has one. */
+    protected kinnotSet(): string | undefined {
+        return undefined;
+    }
+
+    private addKinnot(): void {
+        const set = this.dayInfo.yomTov === JewishCalendar.TISHA_BEAV ? this.kinnotSet() : undefined;
+        const text = set ? this.ctx.kinnotText(set) : undefined;
+        if (text) {
+            this.items.push(sectionedSpan(this.ctx.kinnotTitle, text));
+        }
+    }
+
     protected addPsalm121(): void {
         this.addSpan(this.A.Psalm121Title, this.P('Psalm121'));
 
@@ -216,6 +232,11 @@ export abstract class ArvitBase extends SpansPrayerBase {
 
 export class ArvitSfard extends ArvitBase {
     static readonly nusachs: readonly Nusach[] = [Nusach.Sfard];
+
+    /** Issue #38: the Ashkenaz (Polin) Kinnot, which serve Sfard too; Ashkenaz inherits this. */
+    protected kinnotSet(): string | undefined {
+        return 'AshkenazNight';
+    }
 
     protected addVersesBeforeArvit(): void {
         // Nusach sfard don't say Shir Hamaalot on Motzaey Shabbat:

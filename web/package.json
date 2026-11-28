@@ -21,6 +21,7 @@
     "texts": "tsx tools/resx-to-json.ts",
     "text-providers": "tsx tools/text-providers-to-ts.ts",
     "slichot": "tsx tools/slichot-from-wikisource.ts",
+    "kinnot": "tsx tools/kinnot-from-wikisource.ts",
     "golden": "dotnet run --project ../Tests/PrayPal.GoldenExporter -c Release -- packages/content/golden",
     "theme:types": "chakra typegen app/src/theme/system.ts",
     "postinstall": "npm run theme:types"

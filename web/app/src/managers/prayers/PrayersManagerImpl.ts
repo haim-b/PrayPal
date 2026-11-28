@@ -11,13 +11,14 @@ import { SettingsManager } from '../settings/SettingsManager';
 import { ZmanimManager } from '../zmanim/ZmanimManager';
 import type { GeneratedText, PrayersManager } from './PrayersManager';
 
-type BaseTexts = Omit<ContentTexts, 'torah' | 'slichot'>;
+type BaseTexts = Omit<ContentTexts, 'torah' | 'slichot' | 'kinnot'>;
 
 @injectable()
 export class PrayersManagerImpl implements PrayersManager {
     private baseTexts: Promise<BaseTexts> | undefined;
     private torahTexts: Promise<TorahTexts> | undefined;
     private slichotTexts: Promise<Readonly<Record<string, string>>> | undefined;
+    private kinnotTexts: Promise<Readonly<Record<string, string>>> | undefined;
 
     constructor(
         @inject(TextResourcesService) private readonly textResources: TextResourcesService,
@@ -40,8 +41,9 @@ export class PrayersManagerImpl implements PrayersManager {
             throw new Error(`There is no text '${textName}' for nusach ${nusach}.`);
         }
 
-        const ctx = await this.createContext(entry.needsTorah);
         const dayInfo = await this.zmanimManager.getDayInfo(entry.dayCritical);
+        // The Kinnot are long, so they load only on the day they're said.
+        const ctx = await this.createContext(entry.needsTorah, dayInfo.isTishaBeav);
         const document = entry.create(ctx, parameter);
         const showVeanenu = ctx.env.showVeanenu;
         let warning: string | undefined;
@@ -73,12 +75,13 @@ export class PrayersManagerImpl implements PrayersManager {
         return this.createContext(false);
     }
 
-    private async createContext(withTorah: boolean): Promise<ContentContext> {
-        const [texts, torah, slichot, { isDeviceLocation }, nightChatzot] = await Promise.all([
+    private async createContext(withTorah: boolean, withKinnot = false): Promise<ContentContext> {
+        const [texts, torah, slichot, kinnot, { isDeviceLocation }, nightChatzot] = await Promise.all([
             this.loadBaseTexts(),
             withTorah ? this.loadTorahTexts() : Promise.resolve(undefined),
             // Only Shacharit says Slichot, and it has a Torah reading.
             withTorah ? this.loadSlichot() : Promise.resolve(undefined),
+            withKinnot ? this.loadKinnot() : Promise.resolve(undefined),
             this.zmanimManager.getPosition(),
             this.zmanimManager.getNightChatzot(true),
         ]);
@@ -96,7 +99,7 @@ export class PrayersManagerImpl implements PrayersManager {
             logger: this.logger,
         };
 
-        return new ContentContext({ ...texts, torah, slichot }, env);
+        return new ContentContext({ ...texts, torah, slichot, kinnot }, env);
     }
 
     /**
@@ -151,6 +154,11 @@ export class PrayersManagerImpl implements PrayersManager {
     private loadSlichot(): Promise<Readonly<Record<string, string>>> {
         this.slichotTexts ??= this.retryable(this.textResources.load('Slichot'), () => (this.slichotTexts = undefined));
         return this.slichotTexts;
+    }
+
+    private loadKinnot(): Promise<Readonly<Record<string, string>>> {
+        this.kinnotTexts ??= this.retryable(this.textResources.load('Kinnot'), () => (this.kinnotTexts = undefined));
+        return this.kinnotTexts;
     }
 
     /** Forgets a failed load, so the next call tries again. */

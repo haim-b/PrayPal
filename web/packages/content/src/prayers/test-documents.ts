@@ -13,6 +13,7 @@ import PrayersBaladi from '../texts/PrayersBaladi.json';
 import PrayersEdotMizrach from '../texts/PrayersEdotMizrach.json';
 import PrayersSfard from '../texts/PrayersSfard.json';
 import Psalms from '../texts/Psalms.json';
+import Kinnot from '../texts/Kinnot.json';
 import Slichot from '../texts/Slichot.json';
 import { ContentContext } from './context';
 import type { ParagraphModel, SpanModel } from './models';
@@ -43,6 +44,7 @@ export async function generatePlain(textName: string, nusach: Nusach, now: Date,
             Psalms,
             torah: { Genesis, Exodus, Leviticus, Numbers, Deuteronomy },
             slichot: Slichot,
+            kinnot: Kinnot,
         },
         {
             nusach,

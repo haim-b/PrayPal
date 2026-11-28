@@ -25,6 +25,11 @@ export class DayJewishInfo {
         return legacyYomTovIndex(this.jewishCalendar);
     }
 
+    /** Tisha B'Av, or the fast postponed to Sunday. */
+    get isTishaBeav(): boolean {
+        return this.yomTov === JewishCalendar.TISHA_BEAV;
+    }
+
     get isCholHamoed(): boolean {
         const yomTov = this.yomTov;
         return (

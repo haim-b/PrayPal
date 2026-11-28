@@ -144,3 +144,20 @@ export class SpanModel {
         return this.paragraphs.length;
     }
 }
+
+/**
+ * A span of a text imported in sections (the Slichot, the Kinnot): each section starts with a "## <title>" line and
+ * its paragraphs are separated by blank lines. The section's title goes on its first paragraph.
+ */
+export function sectionedSpan(title: Title, text: string): SpanModel {
+    const span = new SpanModel(title);
+    for (const section of text.split(/^## /m).filter((s) => s.trim())) {
+        const [sectionTitle, ...rest] = section.split('\n');
+        rest.join('\n')
+            .split(/\n\s*\n/)
+            .map((p) => p.trim())
+            .filter((p) => p)
+            .forEach((paragraph, index) => span.add(new ParagraphModel(index === 0 ? sectionTitle.trim() : null, paragraph)));
+    }
+    return span;
+}

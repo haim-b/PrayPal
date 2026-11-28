@@ -84,6 +84,7 @@ function loadTexts(): ContentTexts {
             Deuteronomy: read('Deuteronomy'),
         },
         slichot: read('Slichot'),
+        kinnot: read('Kinnot'),
     };
 }
 
@@ -269,6 +270,14 @@ const knownFixes: KnownFix[] = [
         applies: (golden, date, inIsrael) => {
             const day = new DayJewishInfo(createJewishCalendar(parseLocal(date + 'T12:00:00'), inIsrael));
             return (golden.className === 'ShacharitSfard' || golden.className === 'ShacharitAshkenaz') && slichotFast(day.yomTov) !== undefined;
+        },
+    },
+    {
+        issue: 38,
+        description: "Kinnot on Tisha B'Av in Arvit and Shacharit Sfard and Ashkenaz (the Xamarin app had none)",
+        applies: (golden, date, inIsrael) => {
+            const day = new DayJewishInfo(createJewishCalendar(parseLocal(date + 'T12:00:00'), inIsrael));
+            return /^(Arvit|Shacharit)(Sfard|Ashkenaz)$/.test(golden.className) && day.isTishaBeav;
         },
     },
     {

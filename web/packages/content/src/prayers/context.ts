@@ -40,6 +40,8 @@ export interface ContentTexts {
     readonly torah?: TorahTexts;
     /** The fast-day Slichot, loaded with the Torah texts. Without them Shacharit has no Slichot. */
     readonly slichot?: TextResource;
+    /** The Kinnot, loaded only on Tisha B'Av. Without them Arvit and Shacharit have no Kinnot. */
+    readonly kinnot?: TextResource;
 }
 
 /** The app state and services a document can depend on. */
@@ -115,6 +117,15 @@ export class ContentContext {
 
     get slichotTitle(): string {
         return this.texts.slichot?.Title ?? '';
+    }
+
+    /** A set of Kinnot (`## title` sections, one per kinnah), or undefined when it isn't there or wasn't loaded. */
+    kinnotText(set: string): string | undefined {
+        return this.texts.kinnot?.[set];
+    }
+
+    get kinnotTitle(): string {
+        return this.texts.kinnot?.Title ?? '';
     }
 
     /** `Psalms.ResourceManager.GetString(name)`: undefined when missing. */
