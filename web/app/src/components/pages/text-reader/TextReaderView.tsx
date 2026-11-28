@@ -35,10 +35,7 @@ const HeadingButton = reader.withContext<HTMLButtonElement, HTMLChakraProps<'but
 const Item = reader.withContext<HTMLDivElement, HTMLChakraProps<'div'>>('div', 'item');
 const ParagraphTitle = reader.withContext<HTMLParagraphElement, HTMLChakraProps<'p'>>('p', 'title');
 const ParagraphSubtitle = reader.withContext<HTMLParagraphElement, HTMLChakraProps<'p'>>('p', 'subtitle');
-const Run = reader.withContext<HTMLSpanElement, HTMLChakraProps<'span'> & { 'data-highlighted'?: ''; 'data-bold'?: '' }>(
-    'span',
-    'run',
-);
+const Run = reader.withContext<HTMLSpanElement, HTMLChakraProps<'span'> & { 'data-highlighted'?: ''; 'data-bold'?: '' }>('span', 'run');
 
 /** Rows are measured as they appear; these are only the first guesses. */
 const ESTIMATED_HEADING_HEIGHT = 48;
@@ -47,6 +44,17 @@ const ESTIMATED_ITEM_HEIGHT = 160;
 const OVERSCAN = 6;
 /** Frames to keep correcting a jump while the rows around the target are measured. */
 const JUMP_SETTLE_FRAMES = 4;
+
+const rowStyle: CSSProperties = { position: 'absolute', top: 0, insetInlineStart: 0, width: '100%' };
+// The band covers the section's paragraphs, so only the heading in it takes taps.
+const bandStyle: CSSProperties = {
+    position: 'absolute',
+    insetInlineStart: 0,
+    width: '100%',
+    zIndex: 1,
+    pointerEvents: 'none',
+};
+const stickyHeadingStyle: CSSProperties = { position: 'sticky', top: 0, pointerEvents: 'auto' };
 
 export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<TextReaderViewModel>) => {
     const [isJumpListOpen, setJumpListOpen] = useState(false);
@@ -65,18 +73,19 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
     useEffect(() => setOpenPanels(new Map()), [vm.sections]);
 
     // The heading of the section at the top of the screen stays rendered, to stick there (TanStack's sticky rows).
-    const activeHeading = useRef<number | undefined>(undefined);
     const rangeExtractor = useCallback(
         (range: Range) => {
-            activeHeading.current = findActiveHeading(headingIndexes, range.startIndex);
+            const activeHeading = findActiveHeading(headingIndexes, range.startIndex);
             const indexes = new Set(defaultRangeExtractor(range));
-            if (activeHeading.current !== undefined) {
-                indexes.add(activeHeading.current);
+            if (activeHeading !== undefined) {
+                indexes.add(activeHeading);
             }
             return [...indexes].sort((a, b) => a - b);
         },
         [headingIndexes],
     );
+    // Where each section ends: at the next heading.
+    const nextHeading = useMemo(() => new Map(headingIndexes.slice(0, -1).map((index, i) => [index, headingIndexes[i + 1]])), [headingIndexes]);
 
     const virtualizer = useVirtualizer({
         count: rows.length,
@@ -171,27 +180,39 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
                 <Box ref={listRef} position="relative" style={{ height: virtualizer.getTotalSize() }}>
                     {virtualizer.getVirtualItems().map((virtualRow) => {
                         const row = rows[virtualRow.index];
-                        const isSticky = virtualRow.index === activeHeading.current;
-                        const style: CSSProperties = isSticky
-                            ? { position: 'sticky', top: 0, zIndex: 1 }
-                            : {
-                                  position: 'absolute',
-                                  top: 0,
-                                  insetInlineStart: 0,
-                                  width: '100%',
-                                  transform: `translateY(${virtualRow.start - scrollMargin}px)`,
-                                  // The next heading slides over the sticky one.
-                                  zIndex: row.kind === 'heading' ? 2 : undefined,
-                              };
+                        const top = virtualRow.start - scrollMargin;
+                        const content = (
+                            <RowView
+                                row={row}
+                                onHeadingClick={openJumpList}
+                                isPanelOpen={row.kind === 'item' ? openPanels.get(row.item.index) : undefined}
+                                onPanelOpenChange={setPanelOpen}
+                            />
+                        );
+
+                        if (row.kind === 'heading') {
+                            // A band over the whole section, with the heading sticky inside it: the browser keeps the
+                            // heading at the top while the section scrolls, and the next section's heading pushes it
+                            // off, in step with the native scroll (no re-render decides when it switches).
+                            const next = nextHeading.get(virtualRow.index);
+                            const end = next === undefined ? virtualizer.getTotalSize() : virtualizer.measurementsCache[next].start - scrollMargin;
+                            return (
+                                <div key={virtualRow.key} style={{ ...bandStyle, top, height: Math.max(end - top, virtualRow.size) }}>
+                                    <div data-index={virtualRow.index} ref={virtualizer.measureElement} style={stickyHeadingStyle}>
+                                        {content}
+                                    </div>
+                                </div>
+                            );
+                        }
 
                         return (
-                            <div key={virtualRow.key} data-index={virtualRow.index} ref={virtualizer.measureElement} style={style}>
-                                <RowView
-                                    row={row}
-                                    onHeadingClick={openJumpList}
-                                    isPanelOpen={row.kind === 'item' ? openPanels.get(row.item.index) : undefined}
-                                    onPanelOpenChange={setPanelOpen}
-                                />
+                            <div
+                                key={virtualRow.key}
+                                data-index={virtualRow.index}
+                                ref={virtualizer.measureElement}
+                                style={{ ...rowStyle, transform: `translateY(${top}px)` }}
+                            >
+                                {content}
                             </div>
                         );
                     })}
@@ -258,11 +279,7 @@ const ParagraphText = ({ paragraph, runs }: { paragraph: Paragraph; runs: readon
  * data templating, Xamarin's `SpanContentTemplateSelector`).
  */
 const ParagraphContent = ({ item: { paragraph, viewModel } }: { item: ReaderItem }) =>
-    isTextContent(paragraph.content) ? (
-        <ParagraphText paragraph={paragraph} runs={paragraph.content} />
-    ) : (
-        <ViewModelPresenter viewModel={viewModel} />
-    );
+    isTextContent(paragraph.content) ? <ParagraphText paragraph={paragraph} runs={paragraph.content} /> : <ViewModelPresenter viewModel={viewModel} />;
 
 interface ParagraphViewProps {
     item: ReaderItem;
