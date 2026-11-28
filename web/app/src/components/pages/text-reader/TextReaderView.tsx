@@ -324,7 +324,7 @@ const JumpList = ({ open, targets, compact, title, onClose, onJump }: JumpListPr
                         {compact ? (
                             <Wrap gap="2" justify="center">
                                 {targets.map((target) => (
-                                    <Button key={target.anchorId} variant="outline" size="sm" minW="3rem" onClick={() => onJump(target.anchorId)}>
+                                    <Button key={target.anchorId} variant="outline" size="sm" minW="3rem" data-ripple onClick={() => onJump(target.anchorId)}>
                                         {target.shortTitle ?? target.title}
                                     </Button>
                                 ))}
@@ -332,7 +332,7 @@ const JumpList = ({ open, targets, compact, title, onClose, onJump }: JumpListPr
                         ) : (
                             <Stack gap="0">
                                 {targets.map((target) => (
-                                    <Button key={target.anchorId} variant="listItem" onClick={() => onJump(target.anchorId)}>
+                                    <Button key={target.anchorId} variant="listItem" data-ripple onClick={() => onJump(target.anchorId)}>
                                         {target.title}
                                     </Button>
                                 ))}

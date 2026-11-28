@@ -37,6 +37,18 @@ const config = defineConfig({
         '#root': {
             height: '100%',
         },
+        // The touch ripple (components/common/ripple.ts): clipped to its element, drawn in the element's text colour.
+        '[data-ripple]': {
+            position: 'relative',
+            overflow: 'hidden',
+        },
+        '.ripple': {
+            position: 'absolute',
+            borderRadius: 'full',
+            pointerEvents: 'none',
+            background: 'color-mix(in srgb, currentColor 16%, transparent)',
+            transform: 'scale(0)',
+        },
         // mvvm-lib-local's page slide reads this to mirror itself in right-to-left.
         'html[dir=rtl]': {
             '--transform-factor': '-1',

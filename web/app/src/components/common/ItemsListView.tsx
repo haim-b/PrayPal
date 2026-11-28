@@ -28,7 +28,7 @@ export const ItemsListView = observer(({ items, density }: ItemsListViewProps) =
         {items.map((item, index) => (
             <Item key={`${item.title}-${index}`}>
                 {item.command ? (
-                    <RowButton type="button" {...bindCommand(item.command, item.parameter, NO_LOADING_PROP_BINDING)}>
+                    <RowButton type="button" data-ripple {...bindCommand(item.command, item.parameter, NO_LOADING_PROP_BINDING)}>
                         <ItemText item={item} />
                         <Indicator>
                             <ChevronLeftIcon />
