@@ -1,0 +1,59 @@
+import { Geoposition } from './geoposition';
+
+/** Key-value persistence for settings (Capacitor Preferences / localStorage). */
+export interface SettingsService {
+    get(key: string): Promise<string | undefined>;
+    set(key: string, value: string): Promise<void>;
+    remove(key: string): Promise<void>;
+}
+export const SettingsService = Symbol.for('SettingsService');
+
+export interface LocationService {
+    readonly isSupported: boolean;
+    /** Throws when the position is unavailable or permission is denied. */
+    getCurrentPosition(): Promise<Geoposition>;
+}
+export const LocationService = Symbol.for('LocationService');
+
+export type PermissionStatus = 'granted' | 'denied' | 'prompt';
+export type PermissionKind = 'location' | 'camera' | 'motion';
+
+export interface PermissionsService {
+    check(kind: PermissionKind): Promise<PermissionStatus>;
+    request(kind: PermissionKind): Promise<PermissionStatus>;
+}
+export const PermissionsService = Symbol.for('PermissionsService');
+
+/** Stops a subscription. */
+export type Unsubscribe = () => void;
+
+export interface CompassService {
+    readonly isSupported: boolean;
+    /** Calls `onHeading` with the device heading in degrees clockwise from true north. */
+    watchHeading(onHeading: (headingDegrees: number) => void): Promise<Unsubscribe>;
+}
+export const CompassService = Symbol.for('CompassService');
+
+export interface CameraService {
+    readonly isSupported: boolean;
+    openFrontCamera(): Promise<MediaStream>;
+}
+export const CameraService = Symbol.for('CameraService');
+
+/** Loads a bundled text resource (generated from the app's .resx files). */
+export interface TextResourcesService {
+    load(name: string): Promise<Readonly<Record<string, string>>>;
+}
+export const TextResourcesService = Symbol.for('TextResourcesService');
+
+export interface TelemetryService {
+    trackError(error: Error, context?: Record<string, unknown>): void;
+    trackEvent(name: string, properties?: Record<string, string>): void;
+}
+export const TelemetryService = Symbol.for('TelemetryService');
+
+export interface ExternalLinksService {
+    openEmail(to: string, subject?: string): Promise<void>;
+    openUrl(url: string): Promise<void>;
+}
+export const ExternalLinksService = Symbol.for('ExternalLinksService');

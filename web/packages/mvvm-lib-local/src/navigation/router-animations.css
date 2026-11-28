@@ -1,0 +1,32 @@
+/*
+ * --slide-direction is 1 or -1, set by ComponentsTransition on the container rather than through
+ * the class names: SwitchTransition exits the old child with its old props, so a direction carried
+ * in its class names would be one navigation behind.
+ * --transform-factor is -1 in RTL, mirroring the slide.
+ */
+
+.slide-fade-enter {
+  transform: translateX(calc(100% * var(--slide-direction, 1) * var(--transform-factor, 1)));
+  opacity: 0;
+}
+
+.slide-fade-enter-active {
+  transform: translateX(0);
+  opacity: 1;
+  transition:
+    transform 300ms ease-in-out,
+    opacity 500ms ease-in-out;
+}
+
+.slide-fade-exit {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.slide-fade-exit-active {
+  transform: translateX(calc(-100% * var(--slide-direction, 1) * var(--transform-factor, 1)));
+  opacity: 0;
+  transition:
+    transform 300ms ease-in-out,
+    opacity 100ms ease-in-out;
+}

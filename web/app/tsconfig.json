@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist-types",
+    "rootDir": ".",
+    "types": ["vite/client"]
+  },
+  "include": ["src", "src/**/*.json", "vite.config.ts"],
+  "references": [
+    { "path": "../packages/mvvm-lib-local" },
+    { "path": "../packages/contracts" },
+    { "path": "../packages/content" },
+    { "path": "../packages/proxies" }
+  ]
+}

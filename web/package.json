@@ -1,0 +1,44 @@
+{
+  "name": "praypal-web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "app"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w app",
+    "build": "npm run build -w app",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "texts": "tsx tools/resx-to-json.ts",
+    "text-providers": "tsx tools/text-providers-to-ts.ts",
+    "golden": "dotnet run --project ../Tests/PrayPal.GoldenExporter -c Release -- packages/content/golden",
+    "theme:types": "chakra typegen app/src/theme/system.ts",
+    "postinstall": "npm run theme:types"
+  },
+  "overrides": {
+    "inversify-react": {
+      "inversify": "^7.10.4"
+    }
+  },
+  "devDependencies": {
+    "@chakra-ui/cli": "^3.20.0",
+    "@eslint/js": "^9.28.0",
+    "@types/lodash": "^4.17.17",
+    "@types/node": "^22.15.30",
+    "eslint": "^9.28.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "fast-xml-parser": "^5.2.5",
+    "prettier": "^3.5.3",
+    "tsx": "^4.19.4",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.33.1",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.2"
+  }
+}

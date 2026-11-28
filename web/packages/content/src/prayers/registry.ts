@@ -1,0 +1,92 @@
+/**
+ * The documents the app can show, replacing Autofac's scan of `[TextName]`/`[Nusach]` attributes.
+ * A text name plus the user's nusach picks one entry (`TextPresenterViewModel.GenerateContentAsync`).
+ */
+import { DayCritical, Nusach, type TextName } from '@praypal/contracts';
+import { ArvitAshkenaz, ArvitEdotHaMizrach, ArvitSfard } from './arvit';
+import type { ContentContext } from './context';
+import { MinchaAshkenaz, MinchaBaladi, MinchaEdotHaMizrach, MinchaSfard } from './mincha';
+import {
+    BedtimeShmaAshkenazim,
+    BedtimeShmaEdotHaMizrach,
+    BirkatHamazonEdotHaMizrach,
+    BirkatHamazonSfard,
+    HannukahCandlesEdotHaMizrach,
+    HunnukahCandles,
+    IggerretHaramban,
+    TfilatHaderech,
+} from './other-texts';
+import type { PrayerBase } from './PrayerBase';
+import { PsalmsBook } from './psalms';
+import { ShacharitAshkenaz, ShacharitBaladi, ShacharitEdotHaMizrach, ShacharitSfard } from './shacharit';
+
+export interface DocumentEntry {
+    readonly name: TextName;
+    /** The C# class name, for diagnostics and golden files. */
+    readonly className: string;
+    /** Undefined: every nusach (no `[Nusach]` attribute). */
+    readonly nusachs?: readonly Nusach[];
+    /**
+     * From `[DayCritical]`. Note: the Xamarin app never registered this metadata, so it always used `None`.
+     * The new app applies it (Mincha switches the day 30 minutes before sunset, Arvit 30 minutes after).
+     */
+    readonly dayCritical: DayCritical;
+    /** The document reads the Torah books (Torah reading). */
+    readonly needsTorah: boolean;
+    /** Takes a text parameter (`ICustomizedPrayer`). */
+    readonly hasParameter: boolean;
+    create(ctx: ContentContext, parameter?: string): PrayerBase<never>;
+}
+
+type DocumentClass = (new (ctx: ContentContext) => unknown) & { name: string; nusachs?: readonly Nusach[] };
+
+function entry(
+    name: TextName,
+    type: DocumentClass,
+    options: { dayCritical?: DayCritical; needsTorah?: boolean; hasParameter?: boolean } = {},
+): DocumentEntry {
+    return {
+        name,
+        className: type.name,
+        nusachs: type.nusachs,
+        dayCritical: options.dayCritical ?? DayCritical.None,
+        needsTorah: options.needsTorah ?? false,
+        hasParameter: options.hasParameter ?? false,
+        create(ctx, parameter) {
+            const doc = new type(ctx) as PrayerBase<never>;
+            if (options.hasParameter) {
+                (doc as unknown as PsalmsBook).contentGenerationParameter = parameter;
+            }
+            return doc;
+        },
+    };
+}
+
+export const documentRegistry: readonly DocumentEntry[] = [
+    entry('Shacharit', ShacharitSfard, { needsTorah: true }),
+    entry('Shacharit', ShacharitAshkenaz, { needsTorah: true }),
+    entry('Shacharit', ShacharitEdotHaMizrach, { needsTorah: true }),
+    entry('Shacharit', ShacharitBaladi, { needsTorah: true }),
+    entry('Mincha', MinchaSfard, { needsTorah: true, dayCritical: DayCritical.PrevDay }),
+    entry('Mincha', MinchaAshkenaz, { needsTorah: true, dayCritical: DayCritical.PrevDay }),
+    entry('Mincha', MinchaEdotHaMizrach, { needsTorah: true, dayCritical: DayCritical.PrevDay }),
+    entry('Mincha', MinchaBaladi, { needsTorah: true, dayCritical: DayCritical.PrevDay }),
+    entry('Arvit', ArvitSfard, { dayCritical: DayCritical.NextDay }),
+    entry('Arvit', ArvitAshkenaz, { dayCritical: DayCritical.NextDay }),
+    entry('Arvit', ArvitEdotHaMizrach, { dayCritical: DayCritical.NextDay }),
+    entry('BedtimeShma', BedtimeShmaAshkenazim),
+    entry('BedtimeShma', BedtimeShmaEdotHaMizrach),
+    entry('BirkatHamazon', BirkatHamazonSfard),
+    entry('BirkatHamazon', BirkatHamazonEdotHaMizrach),
+    entry('HannukahCandles', HunnukahCandles),
+    entry('HannukahCandles', HannukahCandlesEdotHaMizrach),
+    entry('TfilatHaDerech', TfilatHaderech),
+    entry('IggerretHaramban', IggerretHaramban),
+    entry('Psalms', PsalmsBook, { hasParameter: true }),
+];
+
+/** The document for a text name and nusach, or undefined if there's none (for example Arvit in nusach Baladi). */
+export function findDocument(name: string, nusach: Nusach): DocumentEntry | undefined {
+    const matches = documentRegistry.filter((d) => d.name === name && (d.nusachs === undefined || d.nusachs.includes(nusach)));
+    return matches.length === 1 ? matches[0] : undefined;
+}

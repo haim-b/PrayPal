@@ -1,0 +1,122 @@
+/**
+ * What the ported documents read that the C# code took from statics, singletons and services:
+ * the text providers (`CommonPrayerTextProvider.Current` and the `Instance` singletons), the resource classes
+ * (`AppResources`, `CommonResources`, `Psalms`, the Torah books), `Settings`, `DateTime.Now`, and the
+ * location/permission/time services some documents were constructed with.
+ */
+import type { Logger } from 'logger-interface';
+import { Nusach } from '@praypal/contracts';
+import AppResourcesJson from '../texts/AppResources.json';
+import CommonResourcesJson from '../texts/CommonResources.json';
+import {
+    AshkenazPrayerTextProvider,
+    BaladiPrayerTextProvider,
+    EdotHaMizrachPrayerTextProvider,
+    SfardPrayerTextProvider,
+    type CommonPrayerTextProvider,
+    type TextResource,
+} from './texts/text-providers.generated';
+
+export type AppResources = typeof AppResourcesJson;
+export type CommonResources = typeof CommonResourcesJson;
+export type PsalmsTexts = Readonly<Record<string, string>>;
+
+export interface TorahTexts {
+    readonly Genesis: TextResource;
+    readonly Exodus: TextResource;
+    readonly Leviticus: TextResource;
+    readonly Numbers: TextResource;
+    readonly Deuteronomy: TextResource;
+}
+
+/** The loaded text resources (see `textResourceLoaders`). */
+export interface ContentTexts {
+    readonly PrayersSfard: TextResource;
+    readonly PrayersAshkenaz: TextResource;
+    readonly PrayersEdotMizrach: TextResource;
+    readonly PrayersBaladi: TextResource;
+    readonly Psalms: PsalmsTexts;
+    /** Needed only by documents with a Torah reading (Shacharit, Mincha). */
+    readonly torah?: TorahTexts;
+}
+
+/** The app state and services a document can depend on. */
+export interface PrayerEnvironment {
+    /** The user's nusach (`Settings.Nusach`); picks `current`. */
+    readonly nusach: Nusach;
+    /** `Settings.IsInIsrael`. */
+    readonly isInIsrael: boolean;
+    /** `Settings.ShowVeanenu`. The Amida turns it off once the rain season is over, so it is writable. */
+    showVeanenu: boolean;
+    /** `DateTime.Now`, which a few documents read. */
+    readonly now: Date;
+    /** Tonight's Chatzot, for the Edot HaMizrach bedtime Shma. */
+    readonly nightChatzot: Date;
+    /** `ILocationService.IsActive`, and whether a position is available (the Omer count warns otherwise). */
+    readonly isLocationActive: boolean;
+    readonly hasLocation: boolean;
+    /** Asks for the camera, for the tefillin mirror (`IPermissionsService.RequestAsync(Camera)`). */
+    requestCamera(): Promise<boolean>;
+    readonly logger: Logger;
+}
+
+export class ContentContext {
+    readonly app: AppResources = AppResourcesJson;
+    readonly common: CommonResources = CommonResourcesJson;
+    readonly psalms: PsalmsTexts;
+
+    /** `CommonPrayerTextProvider.Current`. */
+    readonly current: CommonPrayerTextProvider;
+    /** The singletons the C# code used directly: `AshkenazPrayerTextProvider.Instance` and so on. */
+    readonly ashkenaz: AshkenazPrayerTextProvider;
+    readonly edot: EdotHaMizrachPrayerTextProvider;
+    readonly baladi: BaladiPrayerTextProvider;
+
+    constructor(
+        private readonly texts: ContentTexts,
+        readonly env: PrayerEnvironment,
+    ) {
+        this.psalms = texts.Psalms;
+        this.ashkenaz = new AshkenazPrayerTextProvider(texts.PrayersSfard, texts.PrayersAshkenaz);
+        this.edot = new EdotHaMizrachPrayerTextProvider(texts.PrayersSfard, texts.PrayersEdotMizrach);
+        this.baladi = new BaladiPrayerTextProvider(texts.PrayersSfard, texts.PrayersBaladi);
+
+        // PrayersHelper.SetPrayerTextProvider
+        switch (env.nusach) {
+            case Nusach.Ashkenaz:
+                this.current = this.ashkenaz;
+                break;
+            case Nusach.EdotMizrach:
+                this.current = this.edot;
+                break;
+            case Nusach.Baladi:
+                this.current = this.baladi;
+                break;
+            case Nusach.Sfard:
+            default:
+                this.current = new SfardPrayerTextProvider(texts.PrayersSfard);
+                break;
+        }
+    }
+
+    get torah(): TorahTexts {
+        if (!this.texts.torah) {
+            throw new Error('The Torah texts were not loaded.');
+        }
+        return this.texts.torah;
+    }
+
+    /** `Psalms.ResourceManager.GetString(name)`: undefined when missing. */
+    psalm(name: string): string | undefined {
+        return this.psalms[name];
+    }
+
+    /** `Psalms.Psalm30` and so on: throws when missing, so a typo can't silently drop text. */
+    P(name: string): string {
+        const value = this.psalms[name];
+        if (value === undefined) {
+            throw new Error(`Missing psalm text: ${name}`);
+        }
+        return value;
+    }
+}

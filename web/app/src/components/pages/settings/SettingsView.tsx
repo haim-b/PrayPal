@@ -1,0 +1,132 @@
+import { Box, Button, createSlotRecipeContext, Field, Heading, NativeSelect, Separator, Stack, Switch, type HTMLChakraProps } from '@chakra-ui/react';
+import { observer } from 'mobx-react-lite';
+import type { PropsWithViewModel } from 'mvvm-lib';
+import { bindCommand } from 'mvvm-mobx';
+import { t } from '../../../i18n';
+import { AppText } from '../../common/AppText';
+import { PageContent, ScrollArea } from '../../common/PageLayout';
+import { FeedbackIcon, SuccessIcon, WarningIcon } from '../../icons';
+import type { SettingOption, SettingsViewModel } from './SettingsViewModel';
+
+const permissionRow = createSlotRecipeContext({ key: 'permissionRow' });
+const PermissionRow = permissionRow.withProvider<HTMLLIElement, HTMLChakraProps<'li'>>('li', 'root');
+const PermissionIcon = permissionRow.withContext<HTMLSpanElement, HTMLChakraProps<'span'> & { 'data-allowed'?: '' }>('span', 'icon');
+const PermissionTitle = permissionRow.withContext<HTMLParagraphElement, HTMLChakraProps<'p'>>('p', 'title');
+const PermissionReason = permissionRow.withContext<HTMLParagraphElement, HTMLChakraProps<'p'>>('p', 'reason');
+
+export const SettingsView = observer(({ viewModel: vm }: PropsWithViewModel<SettingsViewModel>) => (
+    <ScrollArea>
+        <PageContent>
+            <Stack gap="5">
+                <SelectSetting label={t('NusachSettingLabel')} value={vm.nusach} options={vm.nusachOptions} onChange={vm.setNusach} />
+                <SelectSetting
+                    label={t('TimeCalcMethodLabel')}
+                    value={vm.timeCalcMethod}
+                    options={vm.timeCalcMethodOptions}
+                    onChange={vm.setTimeCalcMethod}
+                />
+                <SelectSetting
+                    label={t('FontSizeSettingLabel')}
+                    value={vm.useLargeFont}
+                    options={vm.fontSizeOptions}
+                    onChange={vm.setUseLargeFont}
+                />
+                <SelectSetting label={t('ThemeSettingLabel')} value={vm.theme} options={vm.themeOptions} onChange={vm.setTheme} />
+
+                {vm.showVeanenuSetting && (
+                    <SwitchSetting label={t('ShowVeanenu')} checked={vm.showVeanenu} onChange={vm.setShowVeanenu} />
+                )}
+                <SwitchSetting
+                    label={t('UseChulSettingTitle')}
+                    details={t('UseChulSettingDescription')}
+                    checked={vm.isInChul}
+                    onChange={vm.setIsInChul}
+                />
+
+                <Stack gap="3" pt="2">
+                    <AppText whiteSpace="pre-line">{t('PermissionsTableInstruction')}</AppText>
+                    {vm.arePermissionsRequired && (
+                        <Button alignSelf="start" variant="primary" {...bindCommand(vm.requestPermissionsCommand)}>
+                            {t('RequestAllPermissionsCommandTitle')}
+                        </Button>
+                    )}
+                    <Stack gap="3" as="ul" listStyleType="none">
+                        {vm.permissions.map((permission) => (
+                            <PermissionRow key={permission.kind}>
+                                <PermissionIcon data-allowed={permission.isAllowed ? '' : undefined}>
+                                    {permission.isAllowed ? <SuccessIcon aria-label="✓" /> : <WarningIcon aria-label="✗" />}
+                                </PermissionIcon>
+                                <Box>
+                                    <PermissionTitle>{permission.title}</PermissionTitle>
+                                    <PermissionReason>{permission.reason}</PermissionReason>
+                                </Box>
+                            </PermissionRow>
+                        ))}
+                    </Stack>
+                </Stack>
+
+                <Separator />
+
+                <Stack gap="2">
+                    <Heading as="h2" size="sm">
+                        {t('ContactUsLabel')}
+                    </Heading>
+                    <AppText variant="secondary">{t('ReportIssueDescription')}</AppText>
+                    <Button alignSelf="start" variant="secondary" {...bindCommand(vm.reportIssueCommand)}>
+                        <FeedbackIcon />
+                        {t('ReportIssueButton')}
+                    </Button>
+                </Stack>
+            </Stack>
+        </PageContent>
+    </ScrollArea>
+));
+
+interface SelectSettingProps<T> {
+    label: string;
+    value: T;
+    options: readonly SettingOption<T>[];
+    onChange: (value: T) => void;
+}
+
+/** A setting with a list of values. The options are chosen by position, so any value type works. */
+function SelectSetting<T>({ label, value, options, onChange }: SelectSettingProps<T>) {
+    return (
+        <Field.Root>
+            <Field.Label>{label}</Field.Label>
+            <NativeSelect.Root>
+                <NativeSelect.Field
+                    value={String(options.findIndex((option) => option.value === value))}
+                    onChange={(e) => onChange(options[Number(e.currentTarget.value)].value)}
+                >
+                    {options.map((option, index) => (
+                        <option key={index} value={index}>
+                            {option.title}
+                        </option>
+                    ))}
+                </NativeSelect.Field>
+                <NativeSelect.Indicator />
+            </NativeSelect.Root>
+        </Field.Root>
+    );
+}
+
+interface SwitchSettingProps {
+    label: string;
+    details?: string;
+    checked: boolean;
+    onChange: (value: boolean) => void;
+}
+
+const SwitchSetting = ({ label, details, checked, onChange }: SwitchSettingProps) => (
+    <Switch.Root checked={checked} onCheckedChange={(e) => onChange(e.checked)} display="flex" justifyContent="space-between" gap="4">
+        <Switch.HiddenInput />
+        <Box>
+            <Switch.Label>{label}</Switch.Label>
+            {details && <AppText variant="secondary">{details}</AppText>}
+        </Box>
+        <Switch.Control>
+            <Switch.Thumb />
+        </Switch.Control>
+    </Switch.Root>
+);

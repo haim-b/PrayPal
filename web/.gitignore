@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+coverage/
+app/android/app/build/
+app/ios/App/Pods/
+.env.local
+dist-types/
+
+# The root .gitignore (Visual Studio's) ignores NuGet `packages` folders; these are the web workspace's packages.
+!/packages/*

@@ -1,0 +1,153 @@
+import { inject, injectable } from 'inversify';
+import { Logger } from 'logger-interface';
+import {
+    CameraService,
+    LocationService,
+    NotificationException,
+    TextResourcesService,
+} from '@praypal/contracts';
+import { ContentContext, findDocument, type ContentTexts, type PrayerEnvironment, type TorahTexts } from '@praypal/content';
+import { SettingsManager } from '../settings/SettingsManager';
+import { ZmanimManager } from '../zmanim/ZmanimManager';
+import type { GeneratedText, PrayersManager } from './PrayersManager';
+
+type BaseTexts = Omit<ContentTexts, 'torah'>;
+
+@injectable()
+export class PrayersManagerImpl implements PrayersManager {
+    private baseTexts: Promise<BaseTexts> | undefined;
+    private torahTexts: Promise<TorahTexts> | undefined;
+
+    constructor(
+        @inject(TextResourcesService) private readonly textResources: TextResourcesService,
+        @inject(SettingsManager) private readonly settingsManager: SettingsManager,
+        @inject(ZmanimManager) private readonly zmanimManager: ZmanimManager,
+        @inject(LocationService) private readonly locationService: LocationService,
+        @inject(CameraService) private readonly cameraService: CameraService,
+        @inject(Logger) private readonly logger: Logger,
+    ) {}
+
+    hasText(textName: string): boolean {
+        return findDocument(textName, this.settingsManager.get('nusach')) !== undefined;
+    }
+
+    async generate(textName: string, parameter?: string): Promise<GeneratedText> {
+        const nusach = this.settingsManager.get('nusach');
+        const entry = findDocument(textName, nusach);
+
+        if (!entry) {
+            throw new Error(`There is no text '${textName}' for nusach ${nusach}.`);
+        }
+
+        const ctx = await this.createContext(entry.needsTorah);
+        const dayInfo = await this.zmanimManager.getDayInfo(entry.dayCritical);
+        const document = entry.create(ctx, parameter);
+        const showVeanenu = ctx.env.showVeanenu;
+        let warning: string | undefined;
+        let failed = false;
+
+        try {
+            await document.create(dayInfo);
+        } catch (error) {
+            if (error instanceof NotificationException) {
+                warning = error.message;
+            } else {
+                failed = true;
+                this.logger.error(
+                    `Failed to generate content. Text name: ${textName}, Param: ${parameter ?? ''}.`,
+                    error instanceof Error ? error : new Error(String(error)),
+                );
+            }
+        }
+
+        // The Amida turns Veanenu off once the rainy season is over; in C# it changed the setting itself.
+        if (showVeanenu && !ctx.env.showVeanenu) {
+            await this.settingsManager.set('showVeanenu', false);
+        }
+
+        return { document: document.toTextDocument(), warning, failed };
+    }
+
+    async getContentContext(): Promise<ContentContext> {
+        return this.createContext(false);
+    }
+
+    private async createContext(withTorah: boolean): Promise<ContentContext> {
+        const [texts, torah, { isDeviceLocation }, nightChatzot] = await Promise.all([
+            this.loadBaseTexts(),
+            withTorah ? this.loadTorahTexts() : Promise.resolve(undefined),
+            this.zmanimManager.getPosition(),
+            this.zmanimManager.getNightChatzot(true),
+        ]);
+        const now = new Date();
+
+        const env: PrayerEnvironment = {
+            nusach: this.settingsManager.get('nusach'),
+            isInIsrael: this.settingsManager.get('isInIsrael'),
+            showVeanenu: this.settingsManager.get('showVeanenu'),
+            now,
+            nightChatzot: nightChatzot ?? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59),
+            isLocationActive: this.settingsManager.get('useLocation') && this.locationService.isSupported,
+            hasLocation: isDeviceLocation,
+            requestCamera: () => this.canShowCamera(),
+            logger: this.logger,
+        };
+
+        return new ContentContext({ ...texts, torah }, env);
+    }
+
+    /**
+     * Whether Shacharit shows the tefillin mirror: whenever the device has a camera. Unlike the Xamarin app, this
+     * doesn't ask for the camera while the text is generated; the mirror asks when it is shown, and says so when the
+     * camera isn't allowed.
+     */
+    private canShowCamera(): Promise<boolean> {
+        return Promise.resolve(this.cameraService.isSupported);
+    }
+
+    private loadBaseTexts(): Promise<BaseTexts> {
+        this.baseTexts ??= this.retryable(
+            Promise.all([
+                this.textResources.load('PrayersSfard'),
+                this.textResources.load('PrayersAshkenaz'),
+                this.textResources.load('PrayersEdotMizrach'),
+                this.textResources.load('PrayersBaladi'),
+                this.textResources.load('Psalms'),
+            ]).then(([PrayersSfard, PrayersAshkenaz, PrayersEdotMizrach, PrayersBaladi, Psalms]) => ({
+                PrayersSfard,
+                PrayersAshkenaz,
+                PrayersEdotMizrach,
+                PrayersBaladi,
+                Psalms,
+            })),
+            () => (this.baseTexts = undefined),
+        );
+        return this.baseTexts;
+    }
+
+    private loadTorahTexts(): Promise<TorahTexts> {
+        this.torahTexts ??= this.retryable(
+            Promise.all([
+                this.textResources.load('Genesis'),
+                this.textResources.load('Exodus'),
+                this.textResources.load('Leviticus'),
+                this.textResources.load('Numbers'),
+                this.textResources.load('Deuteronomy'),
+            ]).then(([Genesis, Exodus, Leviticus, Numbers, Deuteronomy]) => ({
+                Genesis,
+                Exodus,
+                Leviticus,
+                Numbers,
+                Deuteronomy,
+            })),
+            () => (this.torahTexts = undefined),
+        );
+        return this.torahTexts;
+    }
+
+    /** Forgets a failed load, so the next call tries again. */
+    private retryable<T>(promise: Promise<T>, forget: () => void): Promise<T> {
+        promise.catch(forget);
+        return promise;
+    }
+}
