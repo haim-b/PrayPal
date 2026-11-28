@@ -56,6 +56,8 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
     private isTravelling = false;
 
     readonly openCommand: RelayCommand<OpenTarget>;
+    /** Rebuilds now, with a fresh location (issue #51). Resolves when the page is rebuilt; the travelling check may finish later. */
+    readonly refreshCommand: RelayCommand;
 
     private refreshTimer: ReturnType<typeof setInterval> | undefined;
     /** The end of Shma whose warning the user dismissed, so it stays hidden until the next day's. */
@@ -74,6 +76,7 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
         super(interactionManager, logger);
         this.openCommand = new RelayCommand((target) => this.open(target));
         this.dismissShmaNoticeCommand = new RelayCommand(() => this.dismissShmaNotice());
+        this.refreshCommand = new RelayCommand(() => this.refreshNow());
         makeObservable(this);
         handleActiveAwareWithCallback(
             this,
@@ -98,6 +101,12 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
     @action private deactivate(): void {
         clearInterval(this.refreshTimer);
         this.refreshTimer = undefined;
+    }
+
+    private async refreshNow(): Promise<void> {
+        this.locationManager.forgetCached();
+        void this.checkTravelling();
+        await this.refresh();
     }
 
     private async refresh(): Promise<void> {

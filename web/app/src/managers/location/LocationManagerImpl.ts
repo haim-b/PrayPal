@@ -79,6 +79,11 @@ export class LocationManagerImpl implements LocationManager {
         }
     }
 
+    forgetCached(): void {
+        this.cached = undefined;
+        this.travelling = undefined;
+    }
+
     async isTravelling(): Promise<boolean> {
         if (!this.settingsManager.get('useLocation') || !this.locationService.isSupported) {
             return false;

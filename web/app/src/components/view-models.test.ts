@@ -17,6 +17,7 @@ import { CompassViewModel } from './pages/prayer-direction/CompassViewModel';
 import { PrayerDirectionViewModel } from './pages/prayer-direction/PrayerDirectionViewModel';
 import { PsalmsSelectionViewModel } from './pages/psalms/PsalmsSelectionViewModel';
 import { getShmaMinutesLeft, SummaryViewModel } from './pages/summary/SummaryViewModel';
+import { PULL_THRESHOLD, pullOffset } from './common/PullToRefresh';
 import { createJewishCalendar, type DayJewishInfo } from '@praypal/content';
 
 function fakeSettings(firstRun = false): SettingsManager {
@@ -223,12 +224,17 @@ describe('SummaryViewModel', () => {
     });
 
     let travelling = false;
+    const location = {
+        getCurrentPosition: async () => undefined,
+        isTravelling: vi.fn(async () => travelling),
+        forgetCached: vi.fn(),
+    };
 
     const createSummary = () =>
         new SummaryViewModel(
             fakeZmanim(),
             fakeSettings(),
-            { getCurrentPosition: async () => undefined, isTravelling: async () => travelling },
+            location,
             routes,
             { trackError: vi.fn(), trackEvent: vi.fn() } as TelemetryService,
             new SingleConcurrentInteractionManager(),
@@ -265,6 +271,23 @@ describe('SummaryViewModel', () => {
         }
     });
 
+    it('refreshes on demand with a fresh location', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        try {
+            const vm = createSummary();
+            await showAt(vm, new Date(2026, 10, 29, 12));
+            const before = vm.groups;
+            location.forgetCached.mockClear();
+
+            await vm.refreshCommand.execute();
+
+            expect(location.forgetCached).toHaveBeenCalledTimes(1);
+            expect(vm.groups).not.toBe(before);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('counts the minutes only within the last 15', () => {
         expect(getShmaMinutesLeft(END_OF_SHMA, new Date(2026, 10, 29, 8, 44))).toBeUndefined();
         expect(getShmaMinutesLeft(END_OF_SHMA, new Date(2026, 10, 29, 8, 45))).toBe(15);
@@ -292,5 +315,14 @@ describe('SummaryViewModel', () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+});
+
+describe('pull to refresh', () => {
+    it('follows half the finger, up to a cap, and only downwards', () => {
+        expect(pullOffset(-40)).toBe(0);
+        expect(pullOffset(40)).toBe(20);
+        expect(pullOffset(2 * PULL_THRESHOLD)).toBe(PULL_THRESHOLD);
+        expect(pullOffset(1000)).toBeLessThan(2 * PULL_THRESHOLD);
     });
 });
