@@ -1,4 +1,14 @@
-import { Box, createSlotRecipeContext, Flex, IconButton, Menu, Portal, type HTMLChakraProps, type SlotRecipeProps } from '@chakra-ui/react';
+import {
+    Box,
+    createSlotRecipeContext,
+    Flex,
+    IconButton,
+    Menu,
+    Portal,
+    useLocaleContext,
+    type HTMLChakraProps,
+    type SlotRecipeProps,
+} from '@chakra-ui/react';
 import { useContainer } from 'inversify-react';
 import { observer } from 'mobx-react-lite';
 import { bindCommand } from 'mvvm-mobx';
@@ -8,6 +18,7 @@ import { Link, type LinkProps } from 'react-router-dom';
 import { t } from '../../i18n';
 import { AppBar, AppBarTitle, AppBarToolbar } from '../common/AppBar';
 import { NO_LOADING_PROP_BINDING } from '../common/command-binding';
+import { useSwipe } from '../common/useSwipe';
 import { getIconFromSource } from '../getIconFromSource';
 import { MoreIcon } from '../icons';
 import { MainViewModel } from './MainViewModel';
@@ -26,6 +37,9 @@ export const MainLayout = observer(() => {
     const navigation = useRouteNavigation<NavigableViewModel>(vm.childViewModels);
     const matched = navigation.matched?.route;
     const isTabPage = !matched?.hidden;
+    const { dir } = useLocaleContext();
+    // On a tab, swiping sideways opens the neighbouring tab, as on the Xamarin Shell's tabs.
+    const swipeHandlers = useSwipe((direction) => vm.showAdjacentTab(matched, direction === 'next' ? 1 : -1), dir);
 
     return (
         <Flex direction="column" h="100%">
@@ -55,7 +69,7 @@ export const MainLayout = observer(() => {
                 </AppBar>
             )}
 
-            <Box as="main" flex="1" minH="0">
+            <Box as="main" flex="1" minH="0" {...(isTabPage ? swipeHandlers : {})}>
                 <ViewModelRoutes routes={vm.childViewModels} defaultRoute={vm.defaultRoute} navigation={navigation} />
             </Box>
 

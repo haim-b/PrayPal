@@ -65,4 +65,17 @@ export class MainViewModel {
     get tabs(): readonly NavigableViewModel[] {
         return this.childViewModels.filter((child) => !child.hidden);
     }
+
+    /**
+     * Opens the tab `offset` places from `current` in the tab bar's order (a swipe). Past the first or the last tab,
+     * and on a page that isn't a tab, it does nothing.
+     */
+    showAdjacentTab(current: NavigableViewModel | undefined, offset: 1 | -1): void {
+        const index = current ? this.tabs.indexOf(current) : -1;
+        const next = index >= 0 ? this.tabs[index + offset] : undefined;
+
+        if (next) {
+            this.routesManager.goTo(`/${next.link ?? next.path}`);
+        }
+    }
 }

@@ -48,6 +48,21 @@ describe('MainViewModel', () => {
             'settings',
         ]);
     });
+
+    it('swipes to the neighbouring tab, and no further than the first and the last', () => {
+        const goTo = vi.fn();
+        const vm = new MainViewModel(fakeSettings(), { goTo, goBack: vi.fn() });
+        const tab = (path: string) => vm.childViewModels.find((child) => child.path === path);
+
+        vm.showAdjacentTab(tab('prayers'), 1);
+        vm.showAdjacentTab(tab('prayers'), -1);
+        vm.showAdjacentTab(tab('summary'), -1);
+        vm.showAdjacentTab(tab('settings'), 1);
+        vm.showAdjacentTab(tab('about'), 1);
+        vm.showAdjacentTab(undefined, 1);
+
+        expect(goTo.mock.calls).toEqual([['/books'], ['/summary']]);
+    });
 });
 
 describe('PsalmsSelectionViewModel', () => {

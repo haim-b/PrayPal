@@ -168,7 +168,16 @@ export const readerRecipe = defineSlotRecipe({
     className: 'reader',
     slots: ['root', 'section', 'heading', 'headingButton', 'items', 'item', 'title', 'subtitle', 'run'],
     base: {
-        root: { maxW: 'page', mx: 'auto', px: '4', pb: 'calc(2rem + env(safe-area-inset-bottom))' },
+        root: {
+            maxW: 'page',
+            mx: 'auto',
+            px: '4',
+            pb: 'calc(2rem + env(safe-area-inset-bottom))',
+            // A prayer is read, not copied: a long press while scrolling shouldn't select the text or open its menu.
+            userSelect: 'none',
+            WebkitUserSelect: 'none',
+            WebkitTouchCallout: 'none',
+        },
         section: {},
         heading: {
             position: 'sticky',
