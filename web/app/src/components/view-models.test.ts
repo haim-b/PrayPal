@@ -199,7 +199,7 @@ describe('CalendarViewModel', () => {
     });
 });
 
-describe('SummaryViewModel Shma notice', () => {
+describe('SummaryViewModel', () => {
     const END_OF_SHMA = new Date(2026, 10, 29, 9, 0);
 
     const fakeZmanim = (): ZmanimManager => ({
@@ -222,10 +222,13 @@ describe('SummaryViewModel Shma notice', () => {
         getNightChatzot: async () => undefined,
     });
 
+    let travelling = false;
+
     const createSummary = () =>
         new SummaryViewModel(
             fakeZmanim(),
             fakeSettings(),
+            { getCurrentPosition: async () => undefined, isTravelling: async () => travelling },
             routes,
             { trackError: vi.fn(), trackEvent: vi.fn() } as TelemetryService,
             new SingleConcurrentInteractionManager(),
@@ -241,6 +244,26 @@ describe('SummaryViewModel Shma notice', () => {
         runInAction(() => (vm.isActive = true));
         await vi.waitFor(() => expect(vm.groups.length).toBeGreaterThan(0));
     };
+
+    it('lists Tfilat HaDerech only while travelling', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        try {
+            const titles = (vm: SummaryViewModel) => vm.groups[0].items.map((item) => item.title);
+
+            travelling = false;
+            const still = createSummary();
+            await showAt(still, new Date(2026, 10, 29, 12));
+            expect(titles(still)).not.toContain('תפילת הדרך');
+
+            travelling = true;
+            const moving = createSummary();
+            await showAt(moving, new Date(2026, 10, 29, 12));
+            await vi.waitFor(() => expect(titles(moving)).toContain('תפילת הדרך'));
+        } finally {
+            vi.useRealTimers();
+            travelling = false;
+        }
+    });
 
     it('counts the minutes only within the last 15', () => {
         expect(getShmaMinutesLeft(END_OF_SHMA, new Date(2026, 10, 29, 8, 44))).toBeUndefined();

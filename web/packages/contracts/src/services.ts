@@ -1,4 +1,4 @@
-import { Geoposition } from './geoposition';
+import { GeoFix, Geoposition } from './geoposition';
 
 /** Key-value persistence for settings (Capacitor Preferences / localStorage). */
 export interface SettingsService {
@@ -12,6 +12,8 @@ export interface LocationService {
     readonly isSupported: boolean;
     /** Throws when the position is unavailable or permission is denied. */
     getCurrentPosition(): Promise<Geoposition>;
+    /** A recent, accurate fix with the speed, if any. Throws like `getCurrentPosition`. */
+    getFix(): Promise<GeoFix>;
 }
 export const LocationService = Symbol.for('LocationService');
 

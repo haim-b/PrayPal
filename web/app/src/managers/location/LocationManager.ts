@@ -4,5 +4,7 @@ import type { Geoposition } from '@praypal/contracts';
 export interface LocationManager {
     /** Undefined when location is off, not allowed, or unavailable. */
     getCurrentPosition(): Promise<Geoposition | undefined>;
+    /** Whether the device is travelling faster than walking. False when location is off or unavailable. */
+    isTravelling(): Promise<boolean>;
 }
 export const LocationManager = Symbol.for('LocationManager');

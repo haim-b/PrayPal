@@ -5,6 +5,7 @@ import { DummyLogger } from 'logger-interface';
 import { subscribe } from 'mvvm-lib-local';
 import {
     Nusach,
+    type GeoFix,
     type Geoposition,
     type LocationService,
     type PermissionKind,
@@ -13,7 +14,7 @@ import {
     type SettingsService,
 } from '@praypal/contracts';
 import { JERUSALEM } from '@praypal/content';
-import { LocationManagerImpl } from './location/LocationManagerImpl';
+import { getSpeed, LocationManagerImpl, TRAVELLING_SPEED_MPS } from './location/LocationManagerImpl';
 import { SettingsChangedEventPayload } from './settings/settings-events';
 import { SettingsManagerImpl } from './settings/SettingsManagerImpl';
 import { ZmanimManagerImpl } from './zmanim/ZmanimManagerImpl';
@@ -41,7 +42,7 @@ class FakePermissions implements PermissionsService {
 
 const TEL_AVIV: Geoposition = { latitude: 32.08, longitude: 34.78 };
 
-function fakeLocation(result: Geoposition | Error): LocationService {
+function fakeLocation(result: Geoposition | Error, fixes: GeoFix[] = []): LocationService {
     return {
         isSupported: true,
         getCurrentPosition: vi.fn(async () => {
@@ -49,6 +50,13 @@ function fakeLocation(result: Geoposition | Error): LocationService {
                 throw result;
             }
             return result;
+        }),
+        getFix: vi.fn(async () => {
+            const fix = fixes.shift();
+            if (!fix) {
+                throw new Error('No fix');
+            }
+            return fix;
         }),
     };
 }
@@ -121,6 +129,53 @@ describe('LocationManagerImpl', () => {
 
         expect(await location.getCurrentPosition()).toBeUndefined();
         expect(settings.get('useLocation')).toBe(false);
+    });
+});
+
+describe('LocationManagerImpl travelling', () => {
+    const at = (minutes: number) => new Date(2026, 10, 29, 12, minutes).getTime();
+
+    it('uses the reported speed, or else the distance since the last fix', () => {
+        expect(getSpeed({ ...TEL_AVIV, speed: 30, timestamp: at(0) }, undefined)).toBe(30);
+        expect(getSpeed({ ...TEL_AVIV, timestamp: at(0) }, undefined)).toBeUndefined();
+
+        // About 1.1 km north in one minute: ~67 km/h.
+        const speed = getSpeed({ latitude: 32.09, longitude: 34.78, timestamp: at(1) }, { ...TEL_AVIV, timestamp: at(0) })!;
+        expect(speed * 3.6).toBeGreaterThan(60);
+        expect(speed * 3.6).toBeLessThan(75);
+
+        // Fixes an hour apart are too old to compare.
+        expect(getSpeed({ latitude: 32.09, longitude: 34.78, timestamp: at(60) }, { ...TEL_AVIV, timestamp: at(0) })).toBeUndefined();
+    });
+
+    it('is travelling above walking speed, and caches the answer', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        try {
+            vi.setSystemTime(at(0));
+            const { manager: settings } = await createSettings({ UseLocation: 'true' });
+            const service = fakeLocation(TEL_AVIV, [
+                { ...TEL_AVIV, speed: TRAVELLING_SPEED_MPS + 1, timestamp: at(0) },
+                { ...TEL_AVIV, speed: 1, timestamp: at(6) },
+            ]);
+            const location = new LocationManagerImpl(service, new FakePermissions('granted'), settings, new DummyLogger());
+
+            expect(await location.isTravelling()).toBe(true);
+            expect(await location.isTravelling()).toBe(true);
+            expect(service.getFix).toHaveBeenCalledTimes(1);
+
+            vi.setSystemTime(at(6));
+            expect(await location.isTravelling()).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('is not travelling when location is off or fails', async () => {
+        const { manager: off } = await createSettings({ LocationPermissionRequested: 'true' });
+        expect(await new LocationManagerImpl(fakeLocation(TEL_AVIV), new FakePermissions('prompt'), off, new DummyLogger()).isTravelling()).toBe(false);
+
+        const { manager: on } = await createSettings({ UseLocation: 'true' });
+        expect(await new LocationManagerImpl(fakeLocation(TEL_AVIV), new FakePermissions('granted'), on, new DummyLogger()).isTravelling()).toBe(false);
     });
 });
 

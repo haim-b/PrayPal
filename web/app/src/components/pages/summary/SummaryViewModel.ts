@@ -15,6 +15,7 @@ import {
     type JewishCalendar,
 } from '@praypal/content';
 import { t, tf } from '../../../i18n';
+import { LocationManager } from '../../../managers/location/LocationManager';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
 import { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
 import { createOmerItem, createPrayerItems } from '../../common/day-items';
@@ -51,6 +52,9 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
 
     readonly dismissShmaNoticeCommand: RelayCommand;
 
+    /** Whether the device is travelling, which adds Tfilat HaDerech (issue #53). Checked apart from the build, since a GPS fix is slow. */
+    private isTravelling = false;
+
     readonly openCommand: RelayCommand<OpenTarget>;
 
     private refreshTimer: ReturnType<typeof setInterval> | undefined;
@@ -61,6 +65,7 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
     constructor(
         @inject(ZmanimManager) private readonly zmanimManager: ZmanimManager,
         @inject(SettingsManager) private readonly settingsManager: SettingsManager,
+        @inject(LocationManager) private readonly locationManager: LocationManager,
         @inject(RoutesManager) private readonly routesManager: RoutesManager,
         @inject(TelemetryService) private readonly telemetry: TelemetryService,
         @inject(InteractionManager) interactionManager: InteractionManager,
@@ -83,7 +88,11 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
 
     @action private activate(): void {
         void this.refresh();
-        this.refreshTimer = setInterval(() => void this.refresh(), REFRESH_MS);
+        void this.checkTravelling();
+        this.refreshTimer = setInterval(() => {
+            void this.refresh();
+            void this.checkTravelling();
+        }, REFRESH_MS);
     }
 
     @action private deactivate(): void {
@@ -96,6 +105,19 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
             await this.build();
         } catch (error) {
             this.logger.error('Failed to generate times.', error instanceof Error ? error : undefined);
+        }
+    }
+
+    /** The location manager caches the answer, so asking every refresh is cheap. Rebuilds only on a change. */
+    private async checkTravelling(): Promise<void> {
+        try {
+            const travelling = await this.locationManager.isTravelling();
+            if (travelling !== this.isTravelling) {
+                this.isTravelling = travelling;
+                await this.refresh();
+            }
+        } catch (error) {
+            this.logger.error('Failed to check whether the device is travelling.', error instanceof Error ? error : undefined);
         }
     }
 
@@ -150,6 +172,12 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
                 // The Xamarin app passed the title as the text name here, so this row opened nothing.
                 items.push(ListItemViewModel.action(t('BedtimeShmaTitle'), undefined, this.openCommand, openText(PrayerNames.BedtimeShma)));
             }
+        }
+
+        if (this.isTravelling) {
+            items.push(
+                ListItemViewModel.action(t('TfilatHaderechTitle'), undefined, this.openCommand, openText(PrayerNames.TfilatHaDerech)),
+            );
         }
 
         items.push(
