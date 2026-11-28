@@ -11,6 +11,8 @@
     "dev": "npm run dev -w app",
     "build": "npm run build -w app",
     "deploy:android": "bash tools/deploy-android.sh",
+    "deploy:emulator": "bash tools/start-emulator.sh && TARGET=emulator bash tools/deploy-android.sh",
+    "emulator": "bash tools/start-emulator.sh",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",

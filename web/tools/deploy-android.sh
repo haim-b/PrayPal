@@ -2,11 +2,14 @@
 # Builds the Android app in WSL and installs it on the phone plugged into Windows, through Windows' adb.exe (WSL can't
 # see USB devices). Run from anywhere: `npm run deploy:android` in web/, or the "Deploy to phone" task in VS Code.
 #
+# TARGET=emulator installs on the running emulator (start it with start-emulator.sh) instead of the phone.
+#
 # Overrides: ANDROID_SERIAL picks the device; ADB is the Windows adb.exe; JAVA_HOME and ANDROID_HOME the toolchain.
 set -euo pipefail
 
 WEB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_ID="com.haim.praypal.next"
+TARGET="${TARGET:-phone}"
 
 export JAVA_HOME="${JAVA_HOME:-$HOME/.local/share/jdk-21}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
@@ -24,10 +27,13 @@ fi
 
 step() { printf '\n== %s\n' "$*"; }
 
-# An Android device that's connected and allowed; other USB gadgets that speak adb don't have a package manager.
+# An Android device of the TARGET kind that's connected and allowed; other USB gadgets that speak adb don't have a
+# package manager.
 pick_device() {
-    local serial
-    for serial in $("$ADB" devices | tr -d '\r' | awk 'NR > 1 && $2 == "device" { print $1 }'); do
+    local serial want_emulator=0
+    [ "$TARGET" = emulator ] && want_emulator=1
+    for serial in $("$ADB" devices | tr -d '\r' |
+        awk -v e="$want_emulator" 'NR > 1 && $2 == "device" && ($1 ~ /^emulator-/) == e { print $1 }'); do
         if "$ADB" -s "$serial" shell pm path android 2> /dev/null | tr -d '\r' | grep -q '^package:'; then
             echo "$serial"
             return 0
@@ -39,7 +45,11 @@ pick_device() {
 step "Device"
 SERIAL="${ANDROID_SERIAL:-$(pick_device || true)}"
 if [ -z "$SERIAL" ]; then
-    echo "No Android device. Plug the phone in, allow USB debugging, and check 'adb.exe devices'." >&2
+    if [ "$TARGET" = emulator ]; then
+        echo "No emulator running. Start one with web/tools/start-emulator.sh." >&2
+    else
+        echo "No Android device. Plug the phone in, allow USB debugging, and check 'adb.exe devices'." >&2
+    fi
     "$ADB" devices >&2
     exit 1
 fi

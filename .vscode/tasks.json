@@ -13,6 +13,26 @@
             "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
         },
         {
+            "label": "Start emulator",
+            "detail": "Boot the PrayPal_API_35 Android emulator on Windows and wait until it's ready",
+            "type": "shell",
+            "command": "bash web/tools/start-emulator.sh",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+        },
+        {
+            "label": "Deploy to emulator",
+            "detail": "Start the emulator if needed, then build the Android app and install it there",
+            "type": "shell",
+            "command": "bash web/tools/deploy-android.sh",
+            "options": { "cwd": "${workspaceFolder}", "env": { "TARGET": "emulator" } },
+            "dependsOn": "Start emulator",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+        },
+        {
             "label": "Web: dev server",
             "type": "shell",
             "command": "npm run dev",
