@@ -409,13 +409,18 @@ export class ShmoneEsreEdotHamizrach extends ShmoneEsreBase {
 
 export class ShmoneEsreBaladi extends ShmoneEsreBase {
     protected addPart3(): void {
+        // The Baladi blessing is a format for האל or המלך.
+        const aseretYameyTshuva = this.dayInfo.aseretYameyTshuva;
+        const word = aseretYameyTshuva ? this.T.SE03Hamelech : this.T.SE03Hael;
+
         if (this.prayer === Prayer.Arvit) {
-            // The Baladi blessing is a format for האל or המלך. (Never ran in the Xamarin app, which had no Baladi Arvit.)
-            const aseretYameyTshuva = this.dayInfo.aseretYameyTshuva;
-            this.addStringFormat(this.T.SE03, aseretYameyTshuva ? this.T.SE03Hamelech : this.T.SE03Hael, aseretYameyTshuva);
+            // (Never ran in the Xamarin app, which had no Baladi Arvit.)
+            this.addStringFormat(this.T.SE03, word, aseretYameyTshuva);
         } else {
             this.addText(this.T.Kdusha);
-            this.addStringFormat(this.A.SingleSaysInstruction_F0, this.T.SE03);
+            // The blessing inside the individual's instruction, keeping its {0} for the word. (The Xamarin app left the
+            // {0} in the text.)
+            this.addStringFormat(csFormat(this.A.SingleSaysInstruction_F0, csFormat(this.T.SE03, '{0}')), word, aseretYameyTshuva);
         }
 
         if (this.dayInfo.aseretYameyTshuva) {

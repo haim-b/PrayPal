@@ -244,16 +244,60 @@ const hasGolden = existsSync(join(goldenDir, 'documents'));
  * Cases where the port fixes a Xamarin bug, so the golden output is knowingly wrong.
  * Remove an entry once the C# app is fixed too and the golden files are exported again.
  */
-const knownFixes: { issue: number; applies: (golden: GoldenFile, date: string, inIsrael: boolean) => boolean }[] = [
+type ExpectedDocument = ReturnType<typeof expectedDocument>;
+
+interface KnownFix {
+    /** The GitHub issue, if there is one. */
+    issue?: number;
+    description: string;
+    applies: (golden: GoldenFile, date: string, inIsrael: boolean) => boolean;
+    /** Corrects the expected document. Without it, the case is skipped. */
+    patch?: (expected: ExpectedDocument, texts: ContentTexts, date: string, inIsrael: boolean) => void;
+}
+
+const knownFixes: KnownFix[] = [
     {
-        issue: 47, // "ברוך ה' לעולם" in Arvit Ashkenaz abroad.
+        issue: 47,
+        description: "ברוך ה' לעולם in Arvit Ashkenaz abroad",
         applies: (golden, _date, inIsrael) => golden.className === 'ArvitAshkenaz' && !inIsrael,
     },
     {
-        issue: 54, // The Torah reading on Rosh Chodesh Tevet.
+        issue: 54,
+        description: 'The Torah reading on Rosh Chodesh Tevet',
         applies: (golden, date, inIsrael) => {
             const jc = createJewishCalendar(parseLocal(date + 'T12:00:00'), inIsrael);
             return golden.className.startsWith('Shacharit') && jc.isRoshChodesh() && jc.isChanukah();
+        },
+    },
+    {
+        description: 'The Baladi third blessing for an individual had a literal {0} instead of האל / המלך',
+        applies: (golden) => golden.className === 'ShacharitBaladi' || golden.className === 'MinchaBaladi',
+        patch: (expected, texts, date, inIsrael) => {
+            const day = new DayJewishInfo(createJewishCalendar(parseLocal(date + 'T12:00:00'), inIsrael));
+            const key = day.aseretYameyTshuva ? 'SE03Hamelech' : 'SE03Hael';
+            // Baladi takes the word from the Sfard texts.
+            const word = texts.PrayersBaladi[key] ?? texts.PrayersSfard[key];
+            let patched = 0;
+
+            for (const section of expected.sections) {
+                for (const p of section.paragraphs) {
+                    const text = p.runs.map(([t]) => t ?? '').join('');
+                    if (!text.includes('{0}')) {
+                        continue;
+                    }
+                    const [before, after] = text.split('{0}');
+                    p.runs = [
+                        [before, false, false],
+                        [word, day.aseretYameyTshuva, false],
+                        [after, false, false],
+                    ];
+                    patched++;
+                }
+            }
+
+            if (patched !== 1) {
+                throw new Error(`Expected one {0} to patch, found ${patched}.`);
+            }
         },
     },
 ];
@@ -292,11 +336,15 @@ describe.skipIf(!hasGolden)('golden: documents match the C# app', () => {
             const failures: string[] = [];
 
             for (const [date, inIsrael, showVeanenu, docIndex] of golden.cases) {
-                if (knownFixes.some((fix) => fix.applies(golden, date, inIsrael))) {
+                const fixes = knownFixes.filter((fix) => fix.applies(golden, date, inIsrael));
+                if (fixes.some((fix) => !fix.patch)) {
                     continue;
                 }
 
                 const expected = expectedDocument(golden, golden.documents[docIndex]);
+                for (const fix of fixes) {
+                    fix.patch?.(expected, texts, date, inIsrael);
+                }
                 const actual = await actualDocument(golden, texts, date, inIsrael, showVeanenu);
                 const difference = firstDifference(expected, actual);
 
