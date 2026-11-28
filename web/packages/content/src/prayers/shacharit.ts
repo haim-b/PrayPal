@@ -24,6 +24,20 @@ export function notFullyHandledMessage(ctx: ContentContext, jc: JewishCalendar):
     return 'שים לב שהיום ' + moedTitle + ', וייתכן שיש שינויים בתפילה שלא יוצגו.';
 }
 
+/** The key of a fast's Slichot in the Slichot texts. Tzom Gedaliah has none yet. */
+export function slichotFast(yomTov: number): string | undefined {
+    switch (yomTov) {
+        case JewishCalendar.TENTH_OF_TEVES:
+            return 'Tevet10';
+        case JewishCalendar.FAST_OF_ESTHER:
+            return 'Esther';
+        case JewishCalendar.SEVENTEEN_OF_TAMMUZ:
+            return 'Tammuz17';
+        default:
+            return undefined;
+    }
+}
+
 export abstract class ShacharitBase extends SpansPrayerBase {
     static readonly textName = 'Shacharit';
 
@@ -273,6 +287,11 @@ export abstract class ShacharitBase extends SpansPrayerBase {
     protected addTachanun(): SpanModel | null {
         let showTachanun = false;
 
+        // On a fast, Slichot come after the Amida, before Avinu Malkenu and Tachanun.
+        if (this.shouldShowSlichot()) {
+            this.addSlichot();
+        }
+
         if (this.shouldAddAvinuMalkenu()) {
             this.addAvinuMalkenu();
             showTachanun = true;
@@ -310,6 +329,11 @@ export abstract class ShacharitBase extends SpansPrayerBase {
     protected addTextAfterNefilatApayim(_tachanun: SpanModel): void {}
 
     protected addViduyAnd13Midot(tachanun: SpanModel): void {
+        if (this.shouldShowSlichot()) {
+            // The Slichot have their own Viduy and 13 Midot.
+            return;
+        }
+
         tachanun.add(new ParagraphModel(this.T.Viduy1));
         tachanun.add(new ParagraphModel(this.T.Viduy2));
         tachanun.add(new ParagraphModel(this.T.PreYgMidot));
@@ -478,6 +502,27 @@ export abstract class ShacharitBase extends SpansPrayerBase {
 
     protected shouldShowSlichot(): boolean {
         return false;
+    }
+
+    /** The day's Slichot, one paragraph per paragraph, each section's title on its first one. */
+    private addSlichot(): void {
+        const fast = slichotFast(this.dayInfo.yomTov);
+        const text = fast ? this.ctx.slichotText(fast) : undefined;
+        if (!text) {
+            return;
+        }
+
+        const slichot = new SpanModel(this.ctx.slichotTitle);
+        for (const section of text.split(/^## /m).filter((s) => s.trim())) {
+            const [title, ...rest] = section.split('\n');
+            rest.join('\n')
+                .split(/\n\s*\n/)
+                .map((p) => p.trim())
+                .filter((p) => p)
+                .forEach((paragraph, index) => slichot.add(new ParagraphModel(index === 0 ? title.trim() : null, paragraph)));
+        }
+
+        this.items.push(slichot);
     }
 
     protected abstract shouldAddHallelBlessing(hallelMode: HallelMode): boolean;
@@ -715,6 +760,12 @@ export abstract class ShacharitBase extends SpansPrayerBase {
 }
 
 export class ShacharitSfard extends ShacharitBase {
+    /** Slichot on the fasts that have them (issue #39); Ashkenaz too, which Wikisource gives the same text. */
+    protected shouldShowSlichot(): boolean {
+        const fast = slichotFast(this.dayInfo.yomTov);
+        return !!fast && !!this.ctx.slichotText(fast);
+    }
+
     static readonly nusachs: readonly Nusach[] = [Nusach.Sfard];
 
     protected getShmoneEsre(prayer: Prayer): ShmoneEsreBase {

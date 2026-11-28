@@ -15,6 +15,7 @@ import { ContentContext, type ContentTexts, type PrayerEnvironment } from './con
 import { ParagraphModel, SpanModel, SpecialControlModel } from './models';
 import type { PrayerBase } from './PrayerBase';
 import { documentRegistry } from './registry';
+import { slichotFast } from './shacharit';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const goldenDir = resolve(here, '../../golden');
@@ -82,6 +83,7 @@ function loadTexts(): ContentTexts {
             Numbers: read('Numbers'),
             Deuteronomy: read('Deuteronomy'),
         },
+        slichot: read('Slichot'),
     };
 }
 
@@ -260,6 +262,14 @@ const knownFixes: KnownFix[] = [
         issue: 47,
         description: "ברוך ה' לעולם in Arvit Ashkenaz abroad",
         applies: (golden, _date, inIsrael) => golden.className === 'ArvitAshkenaz' && !inIsrael,
+    },
+    {
+        issue: 39,
+        description: 'Slichot on the fasts in Shacharit Sfard and Ashkenaz (the Xamarin app had none)',
+        applies: (golden, date, inIsrael) => {
+            const day = new DayJewishInfo(createJewishCalendar(parseLocal(date + 'T12:00:00'), inIsrael));
+            return (golden.className === 'ShacharitSfard' || golden.className === 'ShacharitAshkenaz') && slichotFast(day.yomTov) !== undefined;
+        },
     },
     {
         issue: 54,

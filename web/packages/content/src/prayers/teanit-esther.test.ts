@@ -24,7 +24,8 @@ describe('Taanit Esther', () => {
                 const cohen = all.find((p) => p.title === 'כהן');
                 expect(cohen?.text.startsWith('ויחל משה')).toBe(true);
 
-                const aneinu = all.filter((p) => p.text.startsWith('עננו'));
+                // In the Amida: the Slichot have a piyut that starts with the same word.
+                const aneinu = all.filter((p) => p.section === 'תפילת שמונה עשרה' && p.text.startsWith('עננו'));
                 expect(aneinu.length).toBe(textName === 'Mincha' ? 2 : 1); // Mincha: also in the silent prayer.
             });
         }

@@ -38,6 +38,8 @@ export interface ContentTexts {
     readonly Psalms: PsalmsTexts;
     /** Needed only by documents with a Torah reading (Shacharit, Mincha). */
     readonly torah?: TorahTexts;
+    /** The fast-day Slichot, loaded with the Torah texts. Without them Shacharit has no Slichot. */
+    readonly slichot?: TextResource;
 }
 
 /** The app state and services a document can depend on. */
@@ -104,6 +106,15 @@ export class ContentContext {
             throw new Error('The Torah texts were not loaded.');
         }
         return this.texts.torah;
+    }
+
+    /** A fast's Slichot (`## title` sections), or undefined when that fast has none or they weren't loaded. */
+    slichotText(fast: string): string | undefined {
+        return this.texts.slichot?.[fast];
+    }
+
+    get slichotTitle(): string {
+        return this.texts.slichot?.Title ?? '';
     }
 
     /** `Psalms.ResourceManager.GetString(name)`: undefined when missing. */

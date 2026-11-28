@@ -15,7 +15,8 @@ const additions = {
         },
     },
     // The Xamarin text listed Xamarin's libraries.
-    AboutText2: 'נעשה שימוש ב:\n- ספריית הזמנים KosherZmanim\n- React, Chakra UI, MobX\n- Capacitor',
+    AboutText2:
+        'נעשה שימוש ב:\n- ספריית הזמנים KosherZmanim\n- React, Chakra UI, MobX\n- Capacitor\n- נוסח הסליחות לתעניות מתוך ויקיטקסט (he.wikisource.org), ברישיון CC BY-SA 4.0',
     Back: 'חזרה',
     Close: 'סגירה',
     More: 'עוד',

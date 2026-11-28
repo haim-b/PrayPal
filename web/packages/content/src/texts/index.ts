@@ -12,6 +12,8 @@ export const textResourceLoaders = {
     Leviticus: (): TextModule => import('./Leviticus.json'),
     Numbers: (): TextModule => import('./Numbers.json'),
     Deuteronomy: (): TextModule => import('./Deuteronomy.json'),
+    /** The fast-day Slichot, from Wikisource (CC BY-SA; see `tools/slichot-from-wikisource.ts`). */
+    Slichot: (): TextModule => import('./Slichot.json'),
 } as const;
 
 export type TextResourceName = keyof typeof textResourceLoaders;

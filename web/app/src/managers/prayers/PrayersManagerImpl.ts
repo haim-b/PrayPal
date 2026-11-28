@@ -11,12 +11,13 @@ import { SettingsManager } from '../settings/SettingsManager';
 import { ZmanimManager } from '../zmanim/ZmanimManager';
 import type { GeneratedText, PrayersManager } from './PrayersManager';
 
-type BaseTexts = Omit<ContentTexts, 'torah'>;
+type BaseTexts = Omit<ContentTexts, 'torah' | 'slichot'>;
 
 @injectable()
 export class PrayersManagerImpl implements PrayersManager {
     private baseTexts: Promise<BaseTexts> | undefined;
     private torahTexts: Promise<TorahTexts> | undefined;
+    private slichotTexts: Promise<Readonly<Record<string, string>>> | undefined;
 
     constructor(
         @inject(TextResourcesService) private readonly textResources: TextResourcesService,
@@ -73,9 +74,11 @@ export class PrayersManagerImpl implements PrayersManager {
     }
 
     private async createContext(withTorah: boolean): Promise<ContentContext> {
-        const [texts, torah, { isDeviceLocation }, nightChatzot] = await Promise.all([
+        const [texts, torah, slichot, { isDeviceLocation }, nightChatzot] = await Promise.all([
             this.loadBaseTexts(),
             withTorah ? this.loadTorahTexts() : Promise.resolve(undefined),
+            // Only Shacharit says Slichot, and it has a Torah reading.
+            withTorah ? this.loadSlichot() : Promise.resolve(undefined),
             this.zmanimManager.getPosition(),
             this.zmanimManager.getNightChatzot(true),
         ]);
@@ -93,7 +96,7 @@ export class PrayersManagerImpl implements PrayersManager {
             logger: this.logger,
         };
 
-        return new ContentContext({ ...texts, torah }, env);
+        return new ContentContext({ ...texts, torah, slichot }, env);
     }
 
     /**
@@ -143,6 +146,11 @@ export class PrayersManagerImpl implements PrayersManager {
             () => (this.torahTexts = undefined),
         );
         return this.torahTexts;
+    }
+
+    private loadSlichot(): Promise<Readonly<Record<string, string>>> {
+        this.slichotTexts ??= this.retryable(this.textResources.load('Slichot'), () => (this.slichotTexts = undefined));
+        return this.slichotTexts;
     }
 
     /** Forgets a failed load, so the next call tries again. */
