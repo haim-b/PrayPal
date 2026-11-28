@@ -246,6 +246,10 @@ const hasGolden = existsSync(join(goldenDir, 'documents'));
  */
 const knownFixes: { issue: number; applies: (golden: GoldenFile, date: string, inIsrael: boolean) => boolean }[] = [
     {
+        issue: 47, // "ברוך ה' לעולם" in Arvit Ashkenaz abroad.
+        applies: (golden, _date, inIsrael) => golden.className === 'ArvitAshkenaz' && !inIsrael,
+    },
+    {
         issue: 54, // The Torah reading on Rosh Chodesh Tevet.
         applies: (golden, date, inIsrael) => {
             const jc = createJewishCalendar(parseLocal(date + 'T12:00:00'), inIsrael);

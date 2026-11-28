@@ -460,8 +460,9 @@ describe('TefillinMirrorViewModel', () => {
     it('asks for the permission, without a retry, when the camera is refused', async () => {
         const { mirror } = createMirror([domError('NotAllowedError')]);
 
-        runInAction(() => (mirror.isActive = true));
-        await vi.waitFor(() => expect(mirror.errorMessage).toBe('כדי להציג את המראה יש לאפשר גישה למצלמה.'));
+        // The retry command awaits the whole attempt, so nothing here depends on timing.
+        await mirror.retryCommand.execute();
+        expect(mirror.errorMessage).toBe('כדי להציג את המראה יש לאפשר גישה למצלמה.');
         expect(mirror.canRetry).toBe(false);
     });
 });

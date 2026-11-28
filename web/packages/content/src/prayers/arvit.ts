@@ -223,19 +223,18 @@ export class ArvitSfard extends ArvitBase {
         }
     }
 
-    /** Abroad, the blessing said outside Israel follows the blessings after Shma. (C# discarded it, so it was never said.) */
+    /**
+     * Abroad, "ברוך ה' לעולם" follows the blessings after Shma, in Sfard and Ashkenaz alike. (The Xamarin app left it out
+     * of Ashkenaz, issue #47.)
+     */
     protected getShmaAndBlessings(): string[] {
         const texts = super.getShmaAndBlessings();
 
-        if (this.isAbroadForShmaBlessing()) {
+        if (!this.ctx.env.isInIsrael) {
             texts.push(this.T.InArvitInChul);
         }
 
         return texts;
-    }
-
-    protected isAbroadForShmaBlessing(): boolean {
-        return !this.ctx.env.isInIsrael;
     }
 
     protected getShmoneEsre(): ShmoneEsreBase {
@@ -286,11 +285,6 @@ export class ArvitAshkenaz extends ArvitSfard {
 
     protected addVersesBeforeArvit(): void {
         // Nusach Ashkenaz has no verses before Arvit:
-    }
-
-    protected isAbroadForShmaBlessing(): boolean {
-        // Nusach Ashkenaz has no blessing for abroad on Shma:
-        return false;
     }
 
     protected getShmoneEsre(): ShmoneEsreBase {
