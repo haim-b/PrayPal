@@ -1,0 +1,32 @@
+{
+    // Open the repository with "WSL: Open Folder in WSL" so these run in WSL.
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Deploy to phone",
+            "detail": "Build the Android app and install it on the phone plugged into Windows",
+            "type": "shell",
+            "command": "bash web/tools/deploy-android.sh",
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "build",
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+        },
+        {
+            "label": "Web: dev server",
+            "type": "shell",
+            "command": "npm run dev",
+            "options": { "cwd": "${workspaceFolder}/web" },
+            "isBackground": true,
+            "problemMatcher": []
+        },
+        {
+            "label": "Web: typecheck and tests",
+            "type": "shell",
+            "command": "npm run typecheck && npm test",
+            "options": { "cwd": "${workspaceFolder}/web" },
+            "group": "test",
+            "problemMatcher": ["$tsc"]
+        }
+    ]
+}
