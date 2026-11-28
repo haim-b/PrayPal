@@ -1,6 +1,7 @@
-import { AspectRatio, createSlotRecipeContext, Spinner, type AspectRatioProps, type HTMLChakraProps } from '@chakra-ui/react';
+import { AspectRatio, Button, createSlotRecipeContext, Spinner, type AspectRatioProps, type HTMLChakraProps } from '@chakra-ui/react';
 import { observer } from 'mobx-react-lite';
 import type { PropsWithViewModel } from 'mvvm-lib';
+import { bindCommand } from 'mvvm-mobx';
 import { useCallback } from 'react';
 import { t } from '../../../i18n';
 import type { TefillinMirrorViewModel } from './TefillinMirrorViewModel';
@@ -31,7 +32,14 @@ export const TefillinMirrorView = observer(({ viewModel: vm }: PropsWithViewMode
             <Title>{vm.title}</Title>
 
             {message ? (
-                <Message>{message}</Message>
+                <>
+                    <Message>{message}</Message>
+                    {vm.isSupported && vm.canRetry && (
+                        <Button variant="outline" size="sm" alignSelf="center" {...bindCommand(vm.retryCommand)}>
+                            {t('app.common.tryAgain')}
+                        </Button>
+                    )}
+                </>
             ) : (
                 <Frame ratio={3 / 4}>
                     {vm.isOn ? (

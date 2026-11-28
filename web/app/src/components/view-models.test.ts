@@ -4,7 +4,7 @@ import { DummyLogger } from 'logger-interface';
 import { SingleConcurrentInteractionManager } from 'mvvm-mobx';
 import type { RoutesManager } from 'mvvm-lib-local';
 import { runInAction } from 'mobx';
-import { Prayer, type CompassService, type PermissionsService, type ScreenWakeService, type TelemetryService } from '@praypal/contracts';
+import { Prayer, type CameraService, type CompassService, type PermissionsService, type ScreenWakeService, type TelemetryService } from '@praypal/contracts';
 import '../i18n';
 import type { LocationManager } from '../managers/location/LocationManager';
 import type { PrayersManager } from '../managers/prayers/PrayersManager';
@@ -19,7 +19,7 @@ import { PsalmsSelectionViewModel } from './pages/psalms/PsalmsSelectionViewMode
 import { getShmaMinutesLeft, SummaryViewModel } from './pages/summary/SummaryViewModel';
 import { PULL_THRESHOLD, pullOffset } from './common/PullToRefresh';
 import { TextReaderViewModel } from './pages/text-reader/TextReaderViewModel';
-import type { TefillinMirrorViewModel } from './pages/text-reader/TefillinMirrorViewModel';
+import { BUSY_RETRY_DELAY_MS, classifyCameraError, TefillinMirrorViewModel } from './pages/text-reader/TefillinMirrorViewModel';
 import { createJewishCalendar, type DayJewishInfo } from '@praypal/content';
 
 function fakeSettings(firstRun = false): SettingsManager {
@@ -359,5 +359,80 @@ describe('TextReaderViewModel', () => {
 
         runInAction(() => (reader.isActive = false));
         expect(screenWake.allowSleep).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('TefillinMirrorViewModel', () => {
+    const domError = (name: string) => Object.assign(new Error(name), { name });
+    const fakeStream = () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream;
+
+    function createMirror(results: (MediaStream | Error)[], permission: 'granted' | 'denied' = 'granted') {
+        const camera: CameraService = {
+            isSupported: true,
+            openFrontCamera: vi.fn(async () => {
+                const next = results.shift();
+                if (!next || next instanceof Error) {
+                    throw next ?? domError('NotFoundError');
+                }
+                return next;
+            }),
+        };
+        const permissions: PermissionsService = { check: async () => permission, request: async () => permission };
+        const mirror = new TefillinMirrorViewModel(camera, permissions, new DummyLogger());
+        return { mirror, camera };
+    }
+
+    it('tells denied, busy and missing cameras apart', () => {
+        expect(classifyCameraError(domError('NotAllowedError'))).toBe('denied');
+        expect(classifyCameraError(domError('NotReadableError'))).toBe('busy');
+        expect(classifyCameraError(domError('AbortError'))).toBe('busy');
+        expect(classifyCameraError(domError('NotFoundError'))).toBe('unavailable');
+        expect(classifyCameraError('weird')).toBe('unavailable');
+    });
+
+    it('tries a busy camera once more before giving up', async () => {
+        vi.useFakeTimers();
+        try {
+            const stream = fakeStream();
+            const { mirror, camera } = createMirror([domError('NotReadableError'), stream]);
+
+            runInAction(() => (mirror.isActive = true));
+            await vi.advanceTimersByTimeAsync(BUSY_RETRY_DELAY_MS);
+
+            expect(camera.openFrontCamera).toHaveBeenCalledTimes(2);
+            expect(mirror.stream).toBe(stream);
+            expect(mirror.errorMessage).toBeUndefined();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('says the camera is busy and offers to try again', async () => {
+        vi.useFakeTimers();
+        try {
+            const stream = fakeStream();
+            const { mirror } = createMirror([domError('NotReadableError'), domError('NotReadableError'), stream]);
+
+            runInAction(() => (mirror.isActive = true));
+            await vi.advanceTimersByTimeAsync(BUSY_RETRY_DELAY_MS);
+
+            expect(mirror.errorMessage).toContain('אפליקציה אחרת');
+            expect(mirror.canRetry).toBe(true);
+
+            await mirror.retryCommand.execute();
+            expect(mirror.stream).toBe(stream);
+            expect(mirror.errorMessage).toBeUndefined();
+            expect(mirror.canRetry).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('asks for the permission, without a retry, when the camera is refused', async () => {
+        const { mirror } = createMirror([domError('NotAllowedError')]);
+
+        runInAction(() => (mirror.isActive = true));
+        await vi.waitFor(() => expect(mirror.errorMessage).toBe('כדי להציג את המראה יש לאפשר גישה למצלמה.'));
+        expect(mirror.canRetry).toBe(false);
     });
 });

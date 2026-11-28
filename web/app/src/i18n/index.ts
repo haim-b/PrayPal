@@ -33,6 +33,7 @@ const additions = {
     EndOfShmaSoonNotice: 'סוף זמן קריאת שמע בעוד {0} דק׳ ({1})',
     CompassPermissionNeeded: 'כדי להציג את הכיוון יש לאפשר גישה לחיישני התנועה.',
     CameraNotSupported: 'המצלמה אינה זמינה במכשיר הזה.',
+    CameraBusy: 'לא ניתן לפתוח את המצלמה כרגע. ייתכן שאפליקציה אחרת משתמשת בה.',
     CameraPermissionNeeded: 'כדי להציג את המראה יש לאפשר גישה למצלמה.',
     ContactUsLabel: 'הערות והצעות:',
     ReportIssueDescription: 'לדיווח על טעויות, באגים, הצעות או סתם מילה טובה. הדיווח נפתח ב-GitHub, ונדרש חשבון GitHub.',
