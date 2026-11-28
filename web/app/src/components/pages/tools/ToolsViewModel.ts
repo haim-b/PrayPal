@@ -32,6 +32,7 @@ export class ToolsViewModel extends PaneViewModelBase {
                 this.openCommand,
                 openPage(AppRoutes.prayerDirection, 'PrayerDirection'),
             ),
+            ListItemViewModel.action(t('UnitsTitle'), undefined, this.openCommand, openPage(AppRoutes.units, 'Units')),
         ];
     }
 

@@ -14,6 +14,7 @@ export const AppRoutes = {
     meeinShalosh: '/meein-shalosh',
     calendar: '/calendar',
     prayerDirection: '/prayer-direction',
+    units: '/units',
     about: '/about',
 } as const;
 

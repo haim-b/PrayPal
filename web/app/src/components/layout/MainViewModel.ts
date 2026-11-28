@@ -15,6 +15,7 @@ import { SettingsViewModel } from '../pages/settings/SettingsViewModel';
 import { SummaryViewModel } from '../pages/summary/SummaryViewModel';
 import { TextReaderViewModel } from '../pages/text-reader/TextReaderViewModel';
 import { ToolsViewModel } from '../pages/tools/ToolsViewModel';
+import { UnitsViewModel } from '../pages/units/UnitsViewModel';
 
 /**
  * The app's pages (`MainViewModel.cs` and `AppShell.xaml`): five tabs, and the pages they open, which have their own
@@ -44,6 +45,7 @@ export class MainViewModel {
         { title: t('MeeinShaloshTitle'), path: 'meein-shalosh', hidden: true, viewModelType: MeeinShaloshViewModel },
         { title: t('CalendarTitle'), path: 'calendar', hidden: true, viewModelType: CalendarViewModel },
         { title: t('PrayingDirectionTitle'), path: 'prayer-direction', hidden: true, viewModelType: PrayerDirectionViewModel },
+        { title: t('UnitsTitle'), path: 'units', hidden: true, viewModelType: UnitsViewModel },
         { title: t('AboutCommandTitle'), path: 'about', hidden: true, viewModelType: AboutViewModel },
     ];
 

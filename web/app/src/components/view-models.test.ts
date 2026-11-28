@@ -20,6 +20,7 @@ import { PsalmsSelectionViewModel } from './pages/psalms/PsalmsSelectionViewMode
 import { getShmaMinutesLeft, SummaryViewModel } from './pages/summary/SummaryViewModel';
 import { PULL_THRESHOLD, pullOffset } from './common/PullToRefresh';
 import { TextReaderViewModel } from './pages/text-reader/TextReaderViewModel';
+import { UnitsViewModel } from './pages/units/UnitsViewModel';
 import { BUSY_RETRY_DELAY_MS, classifyCameraError, TefillinMirrorViewModel } from './pages/text-reader/TefillinMirrorViewModel';
 import { createJewishCalendar, type DayJewishInfo } from '@praypal/content';
 
@@ -464,5 +465,60 @@ describe('TefillinMirrorViewModel', () => {
         await mirror.retryCommand.execute();
         expect(mirror.errorMessage).toBe('כדי להציג את המראה יש לאפשר גישה למצלמה.');
         expect(mirror.canRetry).toBe(false);
+    });
+});
+
+describe('UnitsViewModel', () => {
+    const create = (stored: Record<string, string> = {}) => {
+        const saved: Record<string, string> = {};
+        const settings: SettingsManager = {
+            ...fakeSettings(),
+            getValue: async (key) => stored[key],
+            setValue: async (key, value) => {
+                saved[key] = value;
+            },
+        };
+        const vm = new UnitsViewModel(settings, routes, new SingleConcurrentInteractionManager(), new DummyLogger());
+        return { vm, saved };
+    };
+    const amountOf = (vm: UnitsViewModel, key: string) => vm.rows.find((row) => row.unit.key === key)?.amount;
+
+    it('starts from one amah, and shows it in every unit of length', () => {
+        const { vm } = create();
+        expect(vm.unit.key).toBe('amah');
+        expect(amountOf(vm, 'tefach')).toBe('6');
+        expect(amountOf(vm, 'cm')).toBe('48');
+        expect(vm.traditionalRows.length + vm.modernRows.length).toBe(vm.rows.length);
+    });
+
+    it('converts from a tapped unit, keeping the amount', () => {
+        const { vm } = create();
+        vm.convertFrom('cm');
+        expect(vm.unit.key).toBe('cm');
+        expect(vm.amountText).toBe('48');
+        expect(amountOf(vm, 'amah')).toBe('1');
+    });
+
+    it('shows nothing for an amount that is not a number, and says so', () => {
+        const { vm } = create();
+        vm.setAmountText('abc');
+        expect(vm.isAmountValid).toBe(false);
+        expect(amountOf(vm, 'cm')).toBe('');
+        vm.setAmountText('');
+        expect(vm.isAmountValid).toBe(true);
+    });
+
+    it('remembers the opinion and the category', async () => {
+        const { vm, saved } = create();
+        vm.setOpinion('chazonIsh');
+        expect(amountOf(vm, 'cm')).toBe('57.6');
+        vm.setCategory('volume');
+        expect(vm.unit.key).toBe('reviit');
+        expect(amountOf(vm, 'cc')).toBe('150');
+        expect(saved).toEqual({ UnitsOpinion: 'chazonIsh', UnitsCategory: 'volume' });
+
+        const restored = create(saved).vm;
+        await vi.waitFor(() => expect(restored.category).toBe('volume'));
+        expect(restored.opinion).toBe('chazonIsh');
     });
 });

@@ -11,6 +11,8 @@ import { CompassView } from './components/pages/prayer-direction/CompassView';
 import { CompassViewModel } from './components/pages/prayer-direction/CompassViewModel';
 import { PrayerDirectionView } from './components/pages/prayer-direction/PrayerDirectionView';
 import { PrayerDirectionViewModel } from './components/pages/prayer-direction/PrayerDirectionViewModel';
+import { UnitsView } from './components/pages/units/UnitsView';
+import { UnitsViewModel } from './components/pages/units/UnitsViewModel';
 import { PrayersView } from './components/pages/prayers/PrayersView';
 import { PrayersViewModel } from './components/pages/prayers/PrayersViewModel';
 import { PsalmsSelectionView } from './components/pages/psalms/PsalmsSelectionView';
@@ -40,6 +42,7 @@ export const VIEW_MODEL_VIEW_MAP: readonly ViewModelMapping[] = [
     { viewModel: MeeinShaloshViewModel, component: MeeinShaloshView },
     { viewModel: CalendarViewModel, component: CalendarView },
     { viewModel: PrayerDirectionViewModel, component: PrayerDirectionView },
+    { viewModel: UnitsViewModel, component: UnitsView },
     // Shown on its page, and in its panel at the top of a prayer.
     { viewModel: CompassViewModel, component: CompassView },
     { viewModel: AboutViewModel, component: AboutView },

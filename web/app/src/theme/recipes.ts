@@ -175,6 +175,42 @@ export const summaryRecipe = defineSlotRecipe({
     },
 });
 
+/** The unit converter: the amount and its unit, the opinion, and every unit's amount in a group under its title. */
+export const unitsRecipe = defineSlotRecipe({
+    className: 'units',
+    slots: ['root', 'controls', 'group', 'groupTitle', 'row', 'unit', 'amount'],
+    base: {
+        root: { display: 'flex', flexDirection: 'column', gap: '5', pb: '4' },
+        controls: { display: 'flex', flexDirection: 'column', gap: '4' },
+        group: { display: 'flex', flexDirection: 'column', listStyleType: 'none' },
+        groupTitle: {
+            mb: '1',
+            pb: '1',
+            textStyle: 'sm',
+            fontWeight: 'semibold',
+            color: 'accent.fg',
+            borderBottomWidth: '1px',
+            borderColor: 'accent.muted',
+        },
+        row: {
+            display: 'flex',
+            alignItems: 'baseline',
+            gap: '3',
+            w: 'full',
+            px: '2',
+            py: '2',
+            textAlign: 'start',
+            borderRadius: 'l2',
+            ...tapFeedback,
+            _focusVisible: focusRingInset,
+            // The unit converted from.
+            _selected: { bg: 'accent.subtle', color: 'accent.fg', fontWeight: 'semibold' },
+        },
+        unit: { flex: '1', minW: '0', textStyle: 'md' },
+        amount: { textStyle: 'md', fontVariantNumeric: 'tabular-nums', direction: 'ltr' },
+    },
+});
+
 /** A prayer or book text. */
 export const readerRecipe = defineSlotRecipe({
     className: 'reader',
