@@ -11,6 +11,7 @@ import type { PrayersManager } from '../managers/prayers/PrayersManager';
 import { DEFAULT_SETTINGS, type AppSettings, type SettingName } from '../managers/settings/app-settings';
 import type { SettingsManager } from '../managers/settings/SettingsManager';
 import type { ZmanimManager } from '../managers/zmanim/ZmanimManager';
+import { ZmanimManagerImpl } from '../managers/zmanim/ZmanimManagerImpl';
 import { MainViewModel } from './layout/MainViewModel';
 import { CalendarViewModel } from './pages/calendar/CalendarViewModel';
 import { CompassViewModel } from './pages/prayer-direction/CompassViewModel';
@@ -187,6 +188,34 @@ describe('CalendarViewModel', () => {
 
         calendar.selectYear(5786);
         expect(calendar.month).toBe(12);
+    });
+
+    // Issue #48: the Xamarin calendar kept showing today's times whichever day was selected.
+    it("shows the selected day's details", async () => {
+        const settings = fakeSettings();
+        const zmanim = new ZmanimManagerImpl(
+            { getCurrentPosition: async () => undefined, isTravelling: async () => false, forgetCached: () => {} },
+            settings,
+        );
+        const calendar = new CalendarViewModel(zmanim, settings, routes, new SingleConcurrentInteractionManager(), new DummyLogger());
+        calendar.selectYear(5786);
+        calendar.selectMonth(10); // Tevet
+
+        const show = async (day: number) => {
+            await calendar.selectDayCommand.execute(calendar.days.find((d) => d.month === 10 && d.day === day)!);
+            await vi.waitFor(() => expect(calendar.dayTimes.dateTitle).toContain(day === 1 ? 'א׳ טבת' : 'כ׳ טבת'));
+            return calendar.dayTimes.items.map((item) => `${item.title}=${item.subtitle ?? ''}`);
+        };
+
+        const first = await show(1);
+        const twentieth = await show(20);
+
+        // Each day's own date line, occasion, daf and times.
+        expect(first[0]).not.toEqual(twentieth[0]);
+        expect(first.join()).toContain('חנוכה');
+        expect(twentieth.join()).not.toContain('חנוכה');
+        const times = (items: string[]) => items.filter((item) => /\d:\d\d/.test(item));
+        expect(times(first)).not.toEqual(times(twentieth));
     });
 
     it('stops at the ends of the year list', async () => {
