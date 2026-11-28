@@ -21,6 +21,7 @@
     "@praypal/content": "*",
     "@praypal/contracts": "*",
     "@praypal/proxies": "*",
+    "@tanstack/react-virtual": "^3.14.26",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
     "core-js": "^3.43.0",

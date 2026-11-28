@@ -1,4 +1,5 @@
 import {
+    Box,
     Button,
     CloseButton,
     createSlotRecipeContext,
@@ -16,28 +17,21 @@ import { observer } from 'mobx-react-lite';
 import type { PropsWithViewModel } from 'mvvm-lib';
 import { ViewModelPresenter } from 'mvvm-lib-local';
 import { isTextContent, type Paragraph, type Run as TextRun } from '@praypal/contracts';
-import { useEffect, useState } from 'react';
+import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { t } from '../../../i18n';
 import { AppText, PrayerText } from '../../common/AppText';
 import { CollapsiblePanel } from '../../common/CollapsiblePanel';
 import { Notice } from '../../common/Notice';
 import { PageLayout } from '../../common/PageLayout';
 import { JumpListIcon } from '../../icons';
-import {
-    paragraphAnchorId,
-    sectionAnchorId,
-    type JumpTarget,
-    type ReaderItem,
-    type ReaderSection,
-    type TextReaderViewModel,
-} from './TextReaderViewModel';
+import { findActiveHeading, toReaderRows, type ReaderRow } from './reader-rows';
+import type { JumpTarget, ReaderItem, TextReaderViewModel } from './TextReaderViewModel';
 
 const reader = createSlotRecipeContext({ key: 'reader' });
 const ReaderRoot = reader.withProvider<HTMLDivElement, HTMLChakraProps<'div', SlotRecipeProps<'reader'>>>('div', 'root');
-const Section = reader.withContext<HTMLElement, HTMLChakraProps<'section'>>('section', 'section');
 const SectionHeading = reader.withContext<HTMLHeadingElement, HTMLChakraProps<'h2'>>('h2', 'heading');
 const HeadingButton = reader.withContext<HTMLButtonElement, HTMLChakraProps<'button'>>('button', 'headingButton');
-const Items = reader.withContext<HTMLDivElement, HTMLChakraProps<'div'>>('div', 'items');
 const Item = reader.withContext<HTMLDivElement, HTMLChakraProps<'div'>>('div', 'item');
 const ParagraphTitle = reader.withContext<HTMLParagraphElement, HTMLChakraProps<'p'>>('p', 'title');
 const ParagraphSubtitle = reader.withContext<HTMLParagraphElement, HTMLChakraProps<'p'>>('p', 'subtitle');
@@ -46,20 +40,101 @@ const Run = reader.withContext<HTMLSpanElement, HTMLChakraProps<'span'> & { 'dat
     'run',
 );
 
-function scrollToAnchor(anchorId: string): void {
-    document.getElementById(anchorId)?.scrollIntoView({ block: 'start' });
-}
+/** Rows are measured as they appear; these are only the first guesses. */
+const ESTIMATED_HEADING_HEIGHT = 48;
+const ESTIMATED_ITEM_HEIGHT = 160;
+/** Rows rendered beyond each edge of the screen, so a fast fling doesn't show blank space. */
+const OVERSCAN = 6;
+/** Frames to keep correcting a jump while the rows around the target are measured. */
+const JUMP_SETTLE_FRAMES = 4;
 
 export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<TextReaderViewModel>) => {
     const [isJumpListOpen, setJumpListOpen] = useState(false);
     const hasJumpList = vm.jumpTargets.length > 0;
+    const openJumpList = hasJumpList ? () => setJumpListOpen(true) : undefined;
+
+    const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
+    const listRef = useRef<HTMLDivElement>(null);
+    const [scrollMargin, setScrollMargin] = useState(0);
+
+    const { rows, indexByAnchor, headingIndexes } = useMemo(() => toReaderRows(vm.sections), [vm.sections]);
+
+    // A collapsible paragraph's row unmounts when scrolled away, so whether it is open is kept here.
+    const [openPanels, setOpenPanels] = useState<ReadonlyMap<number, boolean>>(new Map());
+    const setPanelOpen = useCallback((index: number, open: boolean) => setOpenPanels((current) => new Map(current).set(index, open)), []);
+    useEffect(() => setOpenPanels(new Map()), [vm.sections]);
+
+    // The heading of the section at the top of the screen stays rendered, to stick there (TanStack's sticky rows).
+    const activeHeading = useRef<number | undefined>(undefined);
+    const rangeExtractor = useCallback(
+        (range: Range) => {
+            activeHeading.current = findActiveHeading(headingIndexes, range.startIndex);
+            const indexes = new Set(defaultRangeExtractor(range));
+            if (activeHeading.current !== undefined) {
+                indexes.add(activeHeading.current);
+            }
+            return [...indexes].sort((a, b) => a - b);
+        },
+        [headingIndexes],
+    );
+
+    const virtualizer = useVirtualizer({
+        count: rows.length,
+        getScrollElement: () => scrollElement,
+        estimateSize: (index) => (rows[index].kind === 'heading' ? ESTIMATED_HEADING_HEIGHT : ESTIMATED_ITEM_HEIGHT),
+        getItemKey: (index) => rows[index].key,
+        overscan: OVERSCAN,
+        scrollMargin,
+        rangeExtractor,
+    });
+
+    // The list starts below the message and the loading indicator, which scroll with it.
+    useLayoutEffect(() => {
+        const list = listRef.current;
+        if (list && scrollElement) {
+            const top = list.getBoundingClientRect().top - scrollElement.getBoundingClientRect().top + scrollElement.scrollTop;
+            setScrollMargin(Math.round(top));
+        }
+    }, [scrollElement, vm.message, vm.isLoading, vm.useLargeFont, rows]);
+
+    const scrollToAnchor = useCallback(
+        (anchorId: string) => {
+            const index = indexByAnchor.get(anchorId);
+            if (index === undefined) {
+                return;
+            }
+
+            virtualizer.scrollToIndex(index, { align: 'start' });
+            const row = rows[index];
+            if (row.kind === 'heading') {
+                // A heading at the top is the sticky one, so the virtualizer's own position is the right one.
+                return;
+            }
+
+            // A paragraph: once it is rendered and the rows around it measured, let the browser place it, which
+            // keeps the room for the sticky heading (the row's scroll-margin-top).
+            let frames = 0;
+            const settle = () => {
+                // The row's own id: an untitled section's anchor leads to its first paragraph.
+                document.getElementById(row.anchorId)?.scrollIntoView({ block: 'start' });
+                if (++frames < JUMP_SETTLE_FRAMES) {
+                    requestAnimationFrame(settle);
+                }
+            };
+            requestAnimationFrame(settle);
+        },
+        [indexByAnchor, rows, virtualizer],
+    );
 
     // Open the text at the requested paragraph (the Psalms chapter) once it's shown.
+    const initialAnchorId = vm.initialAnchorId;
     useEffect(() => {
-        if (vm.document && vm.initialAnchorId) {
-            scrollToAnchor(vm.initialAnchorId);
+        if (scrollElement && rows.length > 0 && initialAnchorId) {
+            scrollToAnchor(initialAnchorId);
         }
-    }, [vm, vm.document]);
+        // Only when the text first appears, not on every change of the jump function.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [scrollElement, rows, initialAnchorId]);
 
     const jumpTo = (anchorId: string) => {
         setJumpListOpen(false);
@@ -70,6 +145,7 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
     return (
         <PageLayout
             viewModel={vm}
+            scrollRef={setScrollElement}
             actions={
                 hasJumpList && (
                     <IconButton variant="appBar" aria-label={t('JumpToSection')} onClick={() => setJumpListOpen(true)}>
@@ -92,14 +168,34 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
                     </Flex>
                 )}
 
-                {vm.sections.map((section, index) => (
-                    <SectionView
-                        key={index}
-                        section={section}
-                        anchorId={sectionAnchorId(index)}
-                        onHeadingClick={hasJumpList ? () => setJumpListOpen(true) : undefined}
-                    />
-                ))}
+                <Box ref={listRef} position="relative" style={{ height: virtualizer.getTotalSize() }}>
+                    {virtualizer.getVirtualItems().map((virtualRow) => {
+                        const row = rows[virtualRow.index];
+                        const isSticky = virtualRow.index === activeHeading.current;
+                        const style: CSSProperties = isSticky
+                            ? { position: 'sticky', top: 0, zIndex: 1 }
+                            : {
+                                  position: 'absolute',
+                                  top: 0,
+                                  insetInlineStart: 0,
+                                  width: '100%',
+                                  transform: `translateY(${virtualRow.start - scrollMargin}px)`,
+                                  // The next heading slides over the sticky one.
+                                  zIndex: row.kind === 'heading' ? 2 : undefined,
+                              };
+
+                        return (
+                            <div key={virtualRow.key} data-index={virtualRow.index} ref={virtualizer.measureElement} style={style}>
+                                <RowView
+                                    row={row}
+                                    onHeadingClick={openJumpList}
+                                    isPanelOpen={row.kind === 'item' ? openPanels.get(row.item.index) : undefined}
+                                    onPanelOpenChange={setPanelOpen}
+                                />
+                            </div>
+                        );
+                    })}
+                </Box>
             </ReaderRoot>
 
             <JumpList
@@ -114,39 +210,38 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
     );
 });
 
-interface SectionViewProps {
-    section: ReaderSection;
-    anchorId: string;
+interface RowViewProps {
+    row: ReaderRow;
     /** Tapping a heading opens the jump list, as in the Xamarin app. */
     onHeadingClick?: () => void;
+    /** For a collapsible paragraph: whether the user opened it (undefined: as the text says). */
+    isPanelOpen: boolean | undefined;
+    onPanelOpenChange: (index: number, open: boolean) => void;
 }
 
-const SectionView = ({ section, anchorId, onHeadingClick }: SectionViewProps) => (
-    <Section id={anchorId}>
-        {section.title && (
-            <SectionHeading>
+const RowView = ({ row, onHeadingClick, isPanelOpen, onPanelOpenChange }: RowViewProps) => {
+    if (row.kind === 'heading') {
+        return (
+            // The row itself sticks; the heading's own sticky position has no room to work in it.
+            <SectionHeading id={row.anchorId} position="relative" mb="0">
                 {onHeadingClick ? (
                     <HeadingButton type="button" onClick={onHeadingClick}>
-                        {section.title}
+                        {row.title}
                     </HeadingButton>
                 ) : (
-                    section.title
+                    row.title
                 )}
             </SectionHeading>
-        )}
-        <Items>
-            {section.items.map((item) => (
-                <ReaderItemView key={item.index} item={item} />
-            ))}
-        </Items>
-    </Section>
-);
+        );
+    }
 
-const ReaderItemView = ({ item }: { item: ReaderItem }) => (
-    <Item id={paragraphAnchorId(item.index)}>
-        <ParagraphView item={item} />
-    </Item>
-);
+    // The gaps the section's flex column used to give: room under the heading, and between paragraphs.
+    return (
+        <Item id={row.anchorId} pt={row.isFirstInSection ? '3' : undefined} pb="1.5em">
+            <ParagraphView item={row.item} isPanelOpen={isPanelOpen} onPanelOpenChange={onPanelOpenChange} />
+        </Item>
+    );
+};
 
 const ParagraphText = ({ paragraph, runs }: { paragraph: Paragraph; runs: readonly TextRun[] }) => (
     <PrayerText dir={paragraph.isLtr ? 'ltr' : undefined} align={paragraph.isTextStretched ? 'justify' : 'start'}>
@@ -169,14 +264,26 @@ const ParagraphContent = ({ item: { paragraph, viewModel } }: { item: ReaderItem
         <ViewModelPresenter viewModel={viewModel} />
     );
 
-const ParagraphView = ({ item }: { item: ReaderItem }) => {
+interface ParagraphViewProps {
+    item: ReaderItem;
+    isPanelOpen: boolean | undefined;
+    onPanelOpenChange: (index: number, open: boolean) => void;
+}
+
+const ParagraphView = ({ item, isPanelOpen, onPanelOpenChange }: ParagraphViewProps) => {
     const { paragraph } = item;
     const isText = isTextContent(paragraph.content);
 
     if (paragraph.isCollapsible) {
         return (
             // A view model is shown only while the panel is open, so an active-aware one (the compass) runs only then.
-            <CollapsiblePanel title={paragraph.title ?? '…'} defaultOpen={paragraph.isExpanded} lazyMount={!isText} unmountOnExit={!isText}>
+            <CollapsiblePanel
+                title={paragraph.title ?? '…'}
+                open={isPanelOpen ?? !!paragraph.isExpanded}
+                onOpenChange={(open) => onPanelOpenChange(item.index, open)}
+                lazyMount={!isText}
+                unmountOnExit={!isText}
+            >
                 {paragraph.subtitle && <ParagraphSubtitle>{paragraph.subtitle}</ParagraphSubtitle>}
                 <ParagraphContent item={item} />
             </CollapsiblePanel>

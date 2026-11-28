@@ -1,7 +1,7 @@
 import { Box, Flex, IconButton } from '@chakra-ui/react';
 import { observer } from 'mobx-react-lite';
 import { bindCommand } from 'mvvm-mobx';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { t } from '../../i18n';
 import { ArrowBackIcon } from '../icons';
 import { AppBar, AppBarTitle, AppBarToolbar } from './AppBar';
@@ -11,11 +11,13 @@ interface PageLayoutProps {
     viewModel: PageViewModelBase;
     /** Buttons at the end of the header. */
     actions?: ReactNode;
+    /** The element that scrolls the content, for a virtualized list. */
+    scrollRef?: Ref<HTMLDivElement>;
     children: ReactNode;
 }
 
 /** A page opened from a tab: a header with a back button and the title, over the page's scrolling content. */
-export const PageLayout = observer(({ viewModel, actions, children }: PageLayoutProps) => (
+export const PageLayout = observer(({ viewModel, actions, scrollRef, children }: PageLayoutProps) => (
     <Flex direction="column" h="full">
         <AppBar>
             <AppBarToolbar>
@@ -26,13 +28,13 @@ export const PageLayout = observer(({ viewModel, actions, children }: PageLayout
                 {actions}
             </AppBarToolbar>
         </AppBar>
-        <ScrollArea>{children}</ScrollArea>
+        <ScrollArea ref={scrollRef}>{children}</ScrollArea>
     </Flex>
 ));
 
 /** The part of a page under its bar, scrolling on its own. */
-export const ScrollArea = ({ children }: { children: ReactNode }) => (
-    <Box flex="1" minH="0" h="full" overflowY="auto" css={{ WebkitOverflowScrolling: 'touch' }}>
+export const ScrollArea = ({ ref, children }: { ref?: Ref<HTMLDivElement>; children: ReactNode }) => (
+    <Box ref={ref} flex="1" minH="0" h="full" overflowY="auto" css={{ WebkitOverflowScrolling: 'touch' }}>
         {children}
     </Box>
 );
