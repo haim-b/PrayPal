@@ -409,11 +409,14 @@ export class ShmoneEsreEdotHamizrach extends ShmoneEsreBase {
 
 export class ShmoneEsreBaladi extends ShmoneEsreBase {
     protected addPart3(): void {
-        if (this.prayer !== Prayer.Arvit) {
+        if (this.prayer === Prayer.Arvit) {
+            // The Baladi blessing is a format for האל or המלך. (Never ran in the Xamarin app, which had no Baladi Arvit.)
+            const aseretYameyTshuva = this.dayInfo.aseretYameyTshuva;
+            this.addStringFormat(this.T.SE03, aseretYameyTshuva ? this.T.SE03Hamelech : this.T.SE03Hael, aseretYameyTshuva);
+        } else {
             this.addText(this.T.Kdusha);
+            this.addStringFormat(this.A.SingleSaysInstruction_F0, this.T.SE03);
         }
-
-        this.addStringFormat(this.prayer === Prayer.Arvit ? '{0}' : this.A.SingleSaysInstruction_F0, this.T.SE03);
 
         if (this.dayInfo.aseretYameyTshuva) {
             this.addText(this.ctx.baladi.KdushaAYT);

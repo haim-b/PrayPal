@@ -6,7 +6,8 @@ import { csFormat } from './cs';
 import { ParagraphModel, SpanModel } from './models';
 import { SpansPrayerBase } from './PrayerBase';
 import { shouldSayLeDavid } from './PrayersHelper';
-import { ShmoneEsreAshkenaz, ShmoneEsreBase, ShmoneEsreEdotHamizrach, ShmoneEsreSfard } from './shmone-esre';
+import { ShmoneEsreAshkenaz, ShmoneEsreBaladi, ShmoneEsreBase, ShmoneEsreEdotHamizrach, ShmoneEsreSfard } from './shmone-esre';
+import type { EdotHaMizrachPrayerTextProvider } from './texts/text-providers.generated';
 
 const numberFormatter = new HebrewDateFormatter();
 numberFormatter.setUseGershGershayim(false);
@@ -330,13 +331,18 @@ export class ArvitAshkenaz extends ArvitSfard {
 export class ArvitEdotHaMizrach extends ArvitBase {
     static readonly nusachs: readonly Nusach[] = [Nusach.EdotMizrach];
 
+    /** The nusach's own texts, where they differ from the common ones (Baladi has its own). */
+    protected get nusachTexts(): EdotHaMizrachPrayerTextProvider {
+        return this.ctx.edot;
+    }
+
     protected addVersesBeforeArvit(): void {
         if (this.dayInfo.jewishCalendar.isRoshChodesh()) {
             this.addSpan(this.A.BarchiNafshiTitle, this.P('Psalm104'));
         }
 
         this.addSpanParagraphs(this.A.VersesBeforeArvitTitle, [
-            new ParagraphModel(this.ctx.edot.LeshemYichudArvit),
+            new ParagraphModel(this.nusachTexts.LeshemYichudArvit),
             new ParagraphModel(this.T.VersesBeforeArvit),
             this.H.getHalfKadish(this.dayInfo),
         ]);
@@ -364,6 +370,26 @@ export class ArvitEdotHaMizrach extends ArvitBase {
     }
 
     protected addTextBeforeSforatHaOmer(sfiratHaOmer: SpanModel): void {
-        sfiratHaOmer.add(this.T.Barchu, this.ctx.edot.PreSfiratHaOmer1);
+        sfiratHaOmer.add(this.T.Barchu, this.nusachTexts.PreSfiratHaOmer1);
+    }
+}
+
+/**
+ * Nusach Baladi, in the Edot HaMizrach order with the Baladi texts. The Xamarin app had no Baladi Arvit (issue #47).
+ */
+export class ArvitBaladi extends ArvitEdotHaMizrach {
+    static readonly nusachs: readonly Nusach[] = [Nusach.Baladi];
+
+    protected get nusachTexts(): EdotHaMizrachPrayerTextProvider {
+        return this.ctx.baladi;
+    }
+
+    /** Baladi say "ברוך ה' לעולם" after Hashkiveinu always, in Israel too. */
+    protected getShmaAndBlessings(): string[] {
+        return [...super.getShmaAndBlessings(), this.T.InArvitInChul];
+    }
+
+    protected getShmoneEsre(): ShmoneEsreBase {
+        return new ShmoneEsreBaladi(this.ctx, Prayer.Arvit);
     }
 }

@@ -3,7 +3,7 @@
  * A text name plus the user's nusach picks one entry (`TextPresenterViewModel.GenerateContentAsync`).
  */
 import { DayCritical, Nusach, type TextName } from '@praypal/contracts';
-import { ArvitAshkenaz, ArvitEdotHaMizrach, ArvitSfard } from './arvit';
+import { ArvitAshkenaz, ArvitBaladi, ArvitEdotHaMizrach, ArvitSfard } from './arvit';
 import type { ContentContext } from './context';
 import { MinchaAshkenaz, MinchaBaladi, MinchaEdotHaMizrach, MinchaSfard } from './mincha';
 import {
@@ -74,6 +74,7 @@ export const documentRegistry: readonly DocumentEntry[] = [
     entry('Arvit', ArvitSfard, { dayCritical: DayCritical.NextDay }),
     entry('Arvit', ArvitAshkenaz, { dayCritical: DayCritical.NextDay }),
     entry('Arvit', ArvitEdotHaMizrach, { dayCritical: DayCritical.NextDay }),
+    entry('Arvit', ArvitBaladi, { dayCritical: DayCritical.NextDay }),
     entry('BedtimeShma', BedtimeShmaAshkenazim),
     entry('BedtimeShma', BedtimeShmaEdotHaMizrach),
     entry('BirkatHamazon', BirkatHamazonSfard),
@@ -85,7 +86,7 @@ export const documentRegistry: readonly DocumentEntry[] = [
     entry('Psalms', PsalmsBook, { hasParameter: true }),
 ];
 
-/** The document for a text name and nusach, or undefined if there's none (for example Arvit in nusach Baladi). */
+/** The document for a text name and nusach, or undefined if that nusach has none. */
 export function findDocument(name: string, nusach: Nusach): DocumentEntry | undefined {
     const matches = documentRegistry.filter((d) => d.name === name && (d.nusachs === undefined || d.nusachs.includes(nusach)));
     return matches.length === 1 ? matches[0] : undefined;

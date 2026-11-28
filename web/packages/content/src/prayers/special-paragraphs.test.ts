@@ -61,7 +61,7 @@ describe('special paragraphs', () => {
     const nusachs = [Nusach.Sfard, Nusach.Ashkenaz, Nusach.EdotMizrach, Nusach.Baladi];
 
     for (const textName of ['Shacharit', 'Mincha', 'Arvit']) {
-        // Every version there is (Arvit has none for Baladi).
+        // Every version there is.
         for (const nusach of nusachs.filter((n) => findDocument(textName, n))) {
             it(`starts ${textName} (${Nusach[nusach]}) with the prayer compass, collapsed`, async () => {
                 const document = await generate(textName, nusach);

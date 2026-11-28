@@ -1,4 +1,4 @@
-/** Issue #47: outside Israel, Arvit has "ברוך ה' לעולם" after the blessings after Shma. */
+/** Issue #47: Arvit has "ברוך ה' לעולם" after Hashkiveinu: abroad in Sfard and Ashkenaz, always in Baladi. */
 import { describe, expect, it } from 'vitest';
 import { Nusach } from '@praypal/contracts';
 import { generatePlain } from './test-documents';
@@ -23,3 +23,23 @@ describe('Arvit abroad', () => {
         });
     }
 });
+
+describe('Arvit Baladi', () => {
+    for (const inIsrael of [true, false]) {
+        it(`says "ברוך ה' לעולם" after Hashkiveinu ${inIsrael ? 'in Israel' : 'abroad'}`, async () => {
+            const paragraphs = await generatePlain('Arvit', Nusach.Baladi, EVENING, inIsrael);
+            const index = paragraphs.findIndex((p) => p.text.startsWith(BLESSING));
+            expect(index).toBeGreaterThan(0);
+            expect(paragraphs.filter((p) => p.text.startsWith(BLESSING))).toHaveLength(1);
+            expect(paragraphs[index - 1].text).toContain('השכיבנו');
+        });
+    }
+
+    it('uses the Baladi texts', async () => {
+        const paragraphs = await generatePlain('Arvit', Nusach.Baladi, EVENING);
+        const text = paragraphs.map((p) => p.text).join('\n');
+        // The Baladi Hashkiveinu ends "שומר את עמו ישראל לעד, אמן."
+        expect(text).toContain('שומר את עמו ישראל לעד, אמן');
+    });
+});
+
