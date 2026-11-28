@@ -12,6 +12,7 @@ import {
     readerRecipe,
     summaryRecipe,
     tabBarRecipe,
+    tapFeedback,
     tefillinMirrorRecipe,
 } from './recipes';
 
@@ -129,7 +130,7 @@ const config = defineConfig({
                             whiteSpace: 'normal',
                             h: 'auto',
                             py: '2.5',
-                            _hover: { bg: 'bg.muted' },
+                            ...tapFeedback,
                         },
                     },
                 },

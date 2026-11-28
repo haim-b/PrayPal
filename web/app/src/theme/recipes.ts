@@ -7,6 +7,21 @@ import { defineRecipe, defineSlotRecipe } from '@chakra-ui/react';
 
 const focusRingInset = { outline: '2px solid', outlineColor: 'accent.focusRing', outlineOffset: '-2px' } as const;
 
+/**
+ * Feedback for a tappable row (issue #42): it darkens and sinks a little while pressed, then fades back. Hover applies
+ * only where there is a pointer that hovers, so a tap on a phone doesn't leave the row highlighted.
+ */
+export const tapFeedback = {
+    cursor: 'pointer',
+    WebkitTapHighlightColor: 'transparent',
+    transitionProperty: 'background-color, transform',
+    transitionDuration: '0.25s',
+    transitionTimingFunction: 'ease-out',
+    '@media (hover: hover)': { '&:hover': { bg: 'bg.muted' } },
+    _active: { bg: 'bg.emphasized', transform: 'scale(0.985)', transitionDuration: '0.05s' },
+    '@media (prefers-reduced-motion: reduce)': { '&:active': { transform: 'none' } },
+} as const;
+
 /** Text other than prayer text: secondary lines, notices, labels. */
 export const appTextRecipe = defineRecipe({
     className: 'app-text',
@@ -119,7 +134,7 @@ export const itemsListRecipe = defineSlotRecipe({
             px: '4',
             py: '3',
             textAlign: 'start',
-            '&:is(button)': { cursor: 'pointer', _hover: { bg: 'bg.muted' }, _focusVisible: focusRingInset },
+            '&:is(button)': { ...tapFeedback, _focusVisible: focusRingInset },
         },
         body: { flex: '1', minW: '0' },
         title: { textStyle: 'lg' },
