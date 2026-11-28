@@ -124,8 +124,9 @@ export class ContentContext {
         return this.texts.kinnot?.[set];
     }
 
-    get kinnotTitle(): string {
-        return this.texts.kinnot?.Title ?? '';
+    /** A set's span title: its own (as "קינות לפני ערבית"), else "קינות". */
+    kinnotTitle(set: string): string {
+        return this.texts.kinnot?.[`${set}Title`] ?? this.texts.kinnot?.Title ?? '';
     }
 
     /** `Psalms.ResourceManager.GetString(name)`: undefined when missing. */

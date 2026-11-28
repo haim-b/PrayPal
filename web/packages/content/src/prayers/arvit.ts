@@ -3,7 +3,7 @@ import { HebrewDateFormatter, JewishCalendar } from 'kosher-zmanim';
 import { DayCritical, NotificationException, Nusach, Prayer } from '@praypal/contracts';
 import { cloneCalendar, forwardOneDay, legacyYomTovIndex } from '../day/calendar';
 import { csFormat } from './cs';
-import { ParagraphModel, sectionedSpan, SpanModel } from './models';
+import { ParagraphModel, SpanModel } from './models';
 import { SpansPrayerBase } from './PrayerBase';
 import { shouldSayLeDavid } from './PrayersHelper';
 import { ShmoneEsreAshkenaz, ShmoneEsreBaladi, ShmoneEsreBase, ShmoneEsreEdotHamizrach, ShmoneEsreSfard } from './shmone-esre';
@@ -11,6 +11,16 @@ import type { EdotHaMizrachPrayerTextProvider } from './texts/text-providers.gen
 
 const numberFormatter = new HebrewDateFormatter();
 numberFormatter.setUseGershGershayim(false);
+
+/** Where in Arvit a nusach's sets of Kinnot are said, by their keys in the Kinnot texts. */
+export interface ArvitKinnot {
+    readonly beforeArvit?: string;
+    /** Right after the Amida, in place of the Kaddish (the set has its own). */
+    readonly afterAmida?: string;
+    readonly afterKaddish?: string;
+    /** After Aleinu. */
+    readonly atEnd?: string;
+}
 
 export abstract class ArvitBase extends SpansPrayerBase {
     static readonly textName = 'Arvit';
@@ -34,6 +44,9 @@ export abstract class ArvitBase extends SpansPrayerBase {
             this.addYomHaazmaut();
         }
 
+        const kinnot = this.kinnotSets();
+        this.addKinnot(kinnot.beforeArvit);
+
         this.addVersesBeforeArvit();
 
         const shma = new SpanModel(this.A.KriatShmaAndBlessingTitle);
@@ -53,14 +66,18 @@ export abstract class ArvitBase extends SpansPrayerBase {
             this.items.push(motzaeyShabbat);
         }
 
-        this.addSpanParagraphs(this.A.KadishShalemTitle, this.H.getFullKadish(dayInfo));
+        // קינות, after Eicha. Those said right after the Amida end with their own Kaddish, in place of this one.
+        if (!this.addKinnot(kinnot.afterAmida)) {
+            this.addSpanParagraphs(this.A.KadishShalemTitle, this.H.getFullKadish(dayInfo));
+        }
 
-        // קינות, after Eicha
-        this.addKinnot();
+        this.addKinnot(kinnot.afterKaddish);
 
         this.addPsalm121();
 
         this.addEnding();
+
+        this.addKinnot(kinnot.atEnd);
 
         if (dayInfo.yomTov === JewishCalendar.TISHA_BEAV) {
             throw new NotificationException(this.A.TishaBeavMessage);
@@ -155,17 +172,9 @@ export abstract class ArvitBase extends SpansPrayerBase {
         return false;
     }
 
-    /** The set of Kinnot said on the night of Tisha B'Av, if this nusach has one. */
-    protected kinnotSet(): string | undefined {
-        return undefined;
-    }
-
-    private addKinnot(): void {
-        const set = this.dayInfo.yomTov === JewishCalendar.TISHA_BEAV ? this.kinnotSet() : undefined;
-        const text = set ? this.ctx.kinnotText(set) : undefined;
-        if (text) {
-            this.items.push(sectionedSpan(this.ctx.kinnotTitle, text));
-        }
+    /** The nusach's sets of Kinnot on the night of Tisha B'Av, by where in Arvit they're said (issue #38). */
+    protected kinnotSets(): ArvitKinnot {
+        return {};
     }
 
     protected addPsalm121(): void {
@@ -234,8 +243,8 @@ export class ArvitSfard extends ArvitBase {
     static readonly nusachs: readonly Nusach[] = [Nusach.Sfard];
 
     /** Issue #38: the Ashkenaz (Polin) Kinnot, which serve Sfard too; Ashkenaz inherits this. */
-    protected kinnotSet(): string | undefined {
-        return 'AshkenazNight';
+    protected kinnotSets(): ArvitKinnot {
+        return { afterKaddish: 'AshkenazNight' };
     }
 
     protected addVersesBeforeArvit(): void {
@@ -352,6 +361,11 @@ export class ArvitAshkenaz extends ArvitSfard {
 export class ArvitEdotHaMizrach extends ArvitBase {
     static readonly nusachs: readonly Nusach[] = [Nusach.EdotMizrach];
 
+    /** Issue #38: Kinnot before Arvit, and after the Amida up to their Kaddish. */
+    protected kinnotSets(): ArvitKinnot {
+        return { beforeArvit: 'EdotMizrachBeforeArvit', afterAmida: 'EdotMizrachNight' };
+    }
+
     /** The nusach's own texts, where they differ from the common ones (Baladi has its own). */
     protected get nusachTexts(): EdotHaMizrachPrayerTextProvider {
         return this.ctx.edot;
@@ -400,6 +414,11 @@ export class ArvitEdotHaMizrach extends ArvitBase {
  */
 export class ArvitBaladi extends ArvitEdotHaMizrach {
     static readonly nusachs: readonly Nusach[] = [Nusach.Baladi];
+
+    /** Issue #38: Kinnot before Arvit, and once it's over (after Aleinu). */
+    protected kinnotSets(): ArvitKinnot {
+        return { beforeArvit: 'BaladiBeforeArvit', atEnd: 'BaladiNight' };
+    }
 
     protected get nusachTexts(): EdotHaMizrachPrayerTextProvider {
         return this.ctx.baladi;

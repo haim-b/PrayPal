@@ -274,10 +274,10 @@ const knownFixes: KnownFix[] = [
     },
     {
         issue: 38,
-        description: "Kinnot on Tisha B'Av in Arvit and Shacharit Sfard and Ashkenaz (the Xamarin app had none)",
+        description: "Kinnot on Tisha B'Av in Arvit and Shacharit (the Xamarin app had none)",
         applies: (golden, date, inIsrael) => {
             const day = new DayJewishInfo(createJewishCalendar(parseLocal(date + 'T12:00:00'), inIsrael));
-            return /^(Arvit|Shacharit)(Sfard|Ashkenaz)$/.test(golden.className) && day.isTishaBeav;
+            return /^(Arvit|Shacharit)(Sfard|Ashkenaz|EdotHaMizrach|Baladi)$/.test(golden.className) && day.isTishaBeav;
         },
     },
     {

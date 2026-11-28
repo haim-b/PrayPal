@@ -24,6 +24,15 @@ export function notFullyHandledMessage(ctx: ContentContext, jc: JewishCalendar):
     return 'שים לב שהיום ' + moedTitle + ', וייתכן שיש שינויים בתפילה שלא יוצגו.';
 }
 
+/** Where in Shacharit a nusach's sets of Kinnot are said, by their keys in the Kinnot texts. */
+export interface ShacharitKinnot {
+    /** Before the Torah is taken out (as the ark is opened, or right after the Amida). */
+    readonly beforeTorah?: string;
+    readonly afterTorah?: string;
+    /** After Aleinu. */
+    readonly atEnd?: string;
+}
+
 /** The key of a fast's Slichot in the Slichot texts. Tzom Gedaliah has none yet. */
 export function slichotFast(yomTov: number): string | undefined {
     switch (yomTov) {
@@ -173,7 +182,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
         const torahReadingAdded = this.addTorahReading();
 
         // קינות
-        this.addKinnot();
+        this.addKinnot(this.kinnotSets().afterTorah);
 
         // אשרי
         this.addSpan(A.AshreyTitle, T.Ashrey);
@@ -518,17 +527,9 @@ export abstract class ShacharitBase extends SpansPrayerBase {
         this.items.push(sectionedSpan(this.ctx.slichotTitle, text));
     }
 
-    /** The set of Kinnot said after the Torah reading on Tisha B'Av, if this nusach has one. */
-    protected kinnotSet(): string | undefined {
-        return undefined;
-    }
-
-    protected addKinnot(): void {
-        const set = this.dayInfo.yomTov === JewishCalendar.TISHA_BEAV ? this.kinnotSet() : undefined;
-        const text = set ? this.ctx.kinnotText(set) : undefined;
-        if (text) {
-            this.items.push(sectionedSpan(this.ctx.kinnotTitle, text));
-        }
+    /** The nusach's sets of Kinnot on Tisha B'Av, by where in Shacharit they're said (issue #38). */
+    protected kinnotSets(): ShacharitKinnot {
+        return {};
     }
 
     protected abstract shouldAddHallelBlessing(hallelMode: HallelMode): boolean;
@@ -775,8 +776,8 @@ export class ShacharitSfard extends ShacharitBase {
     static readonly nusachs: readonly Nusach[] = [Nusach.Sfard];
 
     /** Issue #38: the Ashkenaz (Polin) Kinnot, which serve Sfard too; Ashkenaz inherits this. */
-    protected kinnotSet(): string | undefined {
-        return 'AshkenazDay';
+    protected kinnotSets(): ShacharitKinnot {
+        return { afterTorah: 'AshkenazDay' };
     }
 
     protected getShmoneEsre(prayer: Prayer): ShmoneEsreBase {
@@ -1016,7 +1017,7 @@ export class ShacharitAshkenaz extends ShacharitSfard {
         }
 
         // קינות, once the Torah is back in the ark
-        this.addKinnot();
+        this.addKinnot(this.kinnotSets().afterTorah);
 
         // אשרי
         this.addSpan(A.AshreyTitle, T.Ashrey);
@@ -1131,6 +1132,11 @@ export class ShacharitAshkenaz extends ShacharitSfard {
 
 export class ShacharitEdotHaMizrach extends ShacharitBase {
     static readonly nusachs: readonly Nusach[] = [Nusach.EdotMizrach];
+
+    /** Issue #38: some Kinnot as the ark is opened and the Torah taken out, the rest after the reading. */
+    protected kinnotSets(): ShacharitKinnot {
+        return { beforeTorah: 'EdotMizrachDayArk', afterTorah: 'EdotMizrachDay' };
+    }
 
     protected async createOverride(): Promise<void> {
         const T = this.T;
@@ -1296,8 +1302,14 @@ export class ShacharitEdotHaMizrach extends ShacharitBase {
             this.addFullKadish();
         }
 
+        // קינות
+        const kinnot = this.kinnotSets();
+        this.addKinnot(kinnot.beforeTorah);
+
         // קריאת התורה
         const torahReadingAdded = this.addTorahReading();
+
+        this.addKinnot(kinnot.afterTorah);
 
         // אשרי
         this.addSpan(A.AshreyTitle, E.YehiChasdecha, T.Ashrey);
@@ -1371,6 +1383,8 @@ export class ShacharitEdotHaMizrach extends ShacharitBase {
 
         aleinu.add(T.AleinuLeshabeach);
         this.items.push(aleinu);
+
+        this.addKinnot(kinnot.atEnd);
 
         this.throwIfNotFullyHandled();
     }
@@ -1485,6 +1499,11 @@ export class ShacharitEdotHaMizrach extends ShacharitBase {
 
 export class ShacharitBaladi extends ShacharitEdotHaMizrach {
     static readonly nusachs: readonly Nusach[] = [Nusach.Baladi];
+
+    /** Issue #38: the Kinnot after the Amida and Kaddish, up to the Torah's taking out; a comfort at the end. */
+    protected kinnotSets(): ShacharitKinnot {
+        return { beforeTorah: 'BaladiDay', atEnd: 'BaladiDayEnd' };
+    }
 
     protected async createOverride(): Promise<void> {
         const T = this.T;

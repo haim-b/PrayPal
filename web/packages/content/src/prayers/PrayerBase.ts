@@ -12,7 +12,7 @@
 import { Nusach, type TextDocument } from '@praypal/contracts';
 import type { DayJewishInfo } from '../day/DayJewishInfo';
 import { ContentContext } from './context';
-import { ParagraphModel, SpanModel, SpecialControlModel } from './models';
+import { ParagraphModel, sectionedSpan, SpanModel, SpecialControlModel } from './models';
 import { createParagraphForStringFormat, PrayersHelper } from './PrayersHelper';
 import { toTextDocument } from './to-text-document';
 
@@ -168,6 +168,19 @@ export abstract class SpansPrayerBase extends PrayerBase<SpanModel> {
         }
 
         this.items.push(new SpanModel(title, ...texts));
+    }
+
+    /**
+     * A set of Kinnot (issue #38) as a span, on Tisha B'Av only. Nothing when there's no set, or it wasn't loaded.
+     * Returns whether it was added.
+     */
+    protected addKinnot(set: string | undefined): boolean {
+        const text = set && this.dayInfo.isTishaBeav ? this.ctx.kinnotText(set) : undefined;
+        if (!set || !text) {
+            return false;
+        }
+        this.items.push(sectionedSpan(this.ctx.kinnotTitle(set), text));
+        return true;
     }
 
     protected addSpanParagraphs(title: Title, texts: Iterable<ParagraphModel>): void {

@@ -1,4 +1,4 @@
-/** Issue #38: the Kinnot on Tisha B'Av, in Arvit and Shacharit, for Sfard and Ashkenaz. */
+/** Issue #38: the Kinnot on Tisha B'Av, in Arvit and Shacharit, in each nusach. */
 import { describe, expect, it } from 'vitest';
 import { Nusach } from '@praypal/contracts';
 import Kinnot from '../texts/Kinnot.json';
@@ -55,9 +55,53 @@ describe('Kinnot', () => {
         expect(paragraphs.some((p) => p.section === TITLE)).toBe(false);
     });
 
-    it('are not in Edot HaMizrach yet', async () => {
-        const paragraphs = await generatePlain('Shacharit', Nusach.EdotMizrach, DAYS[0].day);
-        expect(paragraphs.some((p) => p.section === TITLE)).toBe(false);
+    const sectionsOf = async (textName: string, nusach: Nusach, now: Date) => [
+        ...new Set((await generatePlain(textName, nusach, now)).map((p) => p.section)),
+    ];
+
+    for (const { name, night, day } of DAYS) {
+        it(`come in Edot HaMizrach Arvit before it and after the Amida, in place of the Kaddish, on ${name}`, async () => {
+            const sections = await sectionsOf('Arvit', Nusach.EdotMizrach, night);
+            const before = sections.indexOf('קינות לפני ערבית');
+            const kinnot = sections.indexOf(TITLE);
+
+            expect(before).toBeGreaterThanOrEqual(0);
+            expect(before).toBeLessThan(sections.indexOf('תפילת שמונה עשרה'));
+            expect(kinnot).toBeGreaterThan(sections.indexOf('תפילת שמונה עשרה'));
+            expect(kinnot).toBeLessThan(sections.indexOf('עלינו לשבח'));
+            expect(sections).not.toContain('קדיש שלם');
+        });
+
+        it(`come in Edot HaMizrach Shacharit as the ark is opened and after the reading, on ${name}`, async () => {
+            const sections = await sectionsOf('Shacharit', Nusach.EdotMizrach, day);
+            const torah = sections.indexOf('הוצאת ספר תורה');
+
+            expect(sections.indexOf('קינות בפתיחת ההיכל')).toBe(torah - 1);
+            expect(sections.indexOf(TITLE)).toBe(torah + 1);
+        });
+
+        it(`come in Baladi Arvit before it and after Aleinu, on ${name}`, async () => {
+            const sections = await sectionsOf('Arvit', Nusach.Baladi, night);
+
+            expect(sections.indexOf('קינות לפני ערבית')).toBeLessThan(sections.indexOf('תפילת שמונה עשרה'));
+            expect(sections.indexOf(TITLE)).toBeGreaterThan(sections.indexOf('עלינו לשבח'));
+            expect(sections).toContain('קדיש שלם');
+        });
+
+        it(`come in Baladi Shacharit before the Torah is taken out, with a comfort at the end, on ${name}`, async () => {
+            const sections = await sectionsOf('Shacharit', Nusach.Baladi, day);
+
+            expect(sections.indexOf(TITLE)).toBe(sections.indexOf('הוצאת ספר תורה') - 1);
+            expect(sections.at(-1)).toBe('נחמה');
+        });
+    }
+
+    it('leave out Eicha itself and its placeholders', () => {
+        const titles = Object.entries(Kinnot)
+            .filter(([key]) => !key.endsWith('Title'))
+            .flatMap(([, text]) => [...text.matchAll(/^## (.*)$/gm)].map((m) => m[1]));
+        expect(titles).not.toContain('איכה');
+        expect(Object.values(Kinnot).join('\n')).not.toMatch(/^…$/m);
     });
 
     it('have their scholarly notes left out, and every holam written out', () => {

@@ -77,7 +77,7 @@ export function toSections(
     const levels = options.levels ?? '2-4';
     const body = html
         // The table of contents, verse sources (superscript), inline styles and comments go.
-        .replace(/<div[^>]*id="toc"[\s\S]*?<\/div>\s*<\/div>/, '')
+        // (It ends with its list; a nested list ends inside an item.)
         .replace(/<div[^>]*class="toc"[\s\S]*?<\/ul>\s*<\/div>/, '')
         .replace(/<sup[\s\S]*?<\/sup>/g, '')
         .replace(/<style[\s\S]*?<\/style>/g, '')
