@@ -138,20 +138,7 @@ export class Parashot {
     /** Lazy like the C# iterators: a reader whose verses fail ends the sequence there. */
     getParashaReadingForShacharit(jc: JewishCalendar): Iterable<ParagraphModel> {
         if (jc.isRoshChodesh()) {
-            const r = this.getRoshChodesh();
-
-            if (jc.isChanukah()) {
-                const l = [...r];
-                l.push(
-                    new ParagraphModel(
-                        csFormat(this.A.InSecondBookAliyaTitle_F0, this.A.FourthTorahReaderTitle),
-                        ParagraphModel.combine(...this.getHanukkah(jc)),
-                    ),
-                );
-                return l;
-            }
-
-            return r;
+            return jc.isChanukah() ? this.getRoshChodeshHanukkah(jc) : this.getRoshChodesh();
         }
 
         const yomTovIndex = legacyYomTovIndex(jc);
@@ -336,6 +323,27 @@ export class Parashot {
         yield new ParagraphModel(this.A.CohenTitle, cohen);
         yield new ParagraphModel(this.A.LeviTitle, levi);
         yield new ParagraphModel(this.A.IsraelTitle, flatten([cohen, levi]));
+    }
+
+    /**
+     * Rosh Chodesh Tevet (Hanukkah day 6 or 7): three readers in the Rosh Chodesh reading, Israel reading to its end,
+     * and a fourth reader in the second book with the day's Nasi only (Shulchan Aruch 684:3).
+     * The Xamarin app also read the Rosh Chodesh fourth reader, and gave the second book every Hanukkah reader
+     * of the day, where Israel repeats Cohen and Levi (issue #54).
+     */
+    private *getRoshChodeshHanukkah(jc: JewishCalendar): Iterable<ParagraphModel> {
+        const chapter = this.getChapter(this.getBook(4), 28);
+
+        yield new ParagraphModel(this.A.CohenTitle, flatten(getPsukimByRange(1, 3, chapter, null)));
+        yield new ParagraphModel(this.A.LeviTitle, flatten(getPsukimByRange(3, 5, chapter, null)));
+        yield new ParagraphModel(this.A.IsraelTitle, flatten(getPsukimByRange(6, 15, chapter, null)));
+
+        // Day n's Nasi starts at Numbers 7:(6n + 6): day 6 is 7:42-47, day 7 is 7:48-53.
+        const firstPasuk = 6 * jc.getDayOfChanukah() + 6;
+        yield new ParagraphModel(
+            csFormat(this.A.InSecondBookAliyaTitle_F0, this.A.FourthTorahReaderTitle),
+            flatten(getPsukimByFirstAndLength(firstPasuk, 6, this.getChapter(this.getBook(4), 7), null)),
+        );
     }
 
     private *getRoshChodesh(): Iterable<ParagraphModel> {

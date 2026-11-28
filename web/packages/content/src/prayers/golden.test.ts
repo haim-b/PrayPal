@@ -240,6 +240,20 @@ function firstDifference(expected: unknown, actual: unknown, path = ''): string 
 
 const hasGolden = existsSync(join(goldenDir, 'documents'));
 
+/**
+ * Cases where the port fixes a Xamarin bug, so the golden output is knowingly wrong.
+ * Remove an entry once the C# app is fixed too and the golden files are exported again.
+ */
+const knownFixes: { issue: number; applies: (golden: GoldenFile, date: string, inIsrael: boolean) => boolean }[] = [
+    {
+        issue: 54, // The Torah reading on Rosh Chodesh Tevet.
+        applies: (golden, date, inIsrael) => {
+            const jc = createJewishCalendar(parseLocal(date + 'T12:00:00'), inIsrael);
+            return golden.className.startsWith('Shacharit') && jc.isRoshChodesh() && jc.isChanukah();
+        },
+    },
+];
+
 describe.skipIf(!hasGolden)('golden: resource texts match the C# resources', () => {
     const resourcesDir = join(goldenDir, 'resources');
     const names = hasGolden && existsSync(resourcesDir) ? readdirSync(resourcesDir).map((f) => f.replace(/\.json$/, '')) : [];
@@ -274,6 +288,10 @@ describe.skipIf(!hasGolden)('golden: documents match the C# app', () => {
             const failures: string[] = [];
 
             for (const [date, inIsrael, showVeanenu, docIndex] of golden.cases) {
+                if (knownFixes.some((fix) => fix.applies(golden, date, inIsrael))) {
+                    continue;
+                }
+
                 const expected = expectedDocument(golden, golden.documents[docIndex]);
                 const actual = await actualDocument(golden, texts, date, inIsrael, showVeanenu);
                 const difference = firstDifference(expected, actual);
