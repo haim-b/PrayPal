@@ -257,6 +257,11 @@ interface KnownFix {
 
 const knownFixes: KnownFix[] = [
     {
+        issue: 22,
+        description: "Baladi's own Tfilat HaDerech and Chanukah candles, from the Tiklal (the Xamarin app used other nusachs')",
+        applies: (golden) => golden.nusach === 'Baladi' && (golden.textName === 'TfilatHaDerech' || golden.textName === 'HannukahCandles'),
+    },
+    {
         issue: 47,
         description: "ברוך ה' לעולם in Arvit Ashkenaz abroad",
         applies: (golden, _date, inIsrael) => golden.className === 'ArvitAshkenaz' && !inIsrael,
@@ -318,6 +323,21 @@ const knownFixes: KnownFix[] = [
     },
 ];
 
+/**
+ * Texts replaced on purpose, by resource: Baladi's from the Tiklal (issue #22), where the C# app had copies of the
+ * Edot HaMizrach texts.
+ */
+const REPLACED_TEXTS: Readonly<Record<string, readonly string[]>> = {
+    PrayersBaladi: [
+        'BeforeBirkatHamazon',
+        'Zimmun',
+        ...[1, 2, 3, 4, 5, 6, 7, 8, 10].map((n) => `BirkatHamazon_P${n}`),
+        'BedtimeShma2',
+        'TfilatHaderech',
+        'HanerotHalalu',
+    ],
+};
+
 describe.skipIf(!hasGolden)('golden: resource texts match the C# resources', () => {
     const resourcesDir = join(goldenDir, 'resources');
     const names = hasGolden && existsSync(resourcesDir) ? readdirSync(resourcesDir).map((f) => f.replace(/\.json$/, '')) : [];
@@ -327,11 +347,12 @@ describe.skipIf(!hasGolden)('golden: resource texts match the C# resources', () 
             const expected = readJson<Record<string, string>>(join(resourcesDir, `${name}.json`));
             const actual = readJson<Record<string, string>>(join(textsDir, `${name}.json`));
             // The texts here have their instructions marked (issue #29); the C# ones don't. Texts the C# app didn't
-            // have (such as Kiddush Levanah's, issue #58) are left out.
+            // have (such as Kiddush Levanah's, issue #58), and those replaced on purpose, are left out.
+            const replaced = REPLACED_TEXTS[name] ?? [];
             const norm = (o: Record<string, string>) =>
                 Object.fromEntries(
                     Object.entries(o)
-                        .filter(([k]) => k in expected)
+                        .filter(([k]) => k in expected && !replaced.includes(k))
                         .map(([k, v]) => [k, normalize(withoutInstructionMarks(v))]),
                 );
             expect(norm(actual)).toEqual(norm(expected));

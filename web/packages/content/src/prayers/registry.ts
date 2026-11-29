@@ -4,10 +4,10 @@
  */
 import { DayCritical, Nusach, type TextName } from '@praypal/contracts';
 import { ArvitAshkenaz, ArvitBaladi, ArvitEdotHaMizrach, ArvitSfard } from './arvit';
-import { BedtimeShmaAshkenazim, BedtimeShmaEdotHaMizrach } from './bedtime-shma';
-import { BirkatHamazonEdotHaMizrach, BirkatHamazonSfard } from './birkat-hamazon';
+import { BedtimeShmaAshkenazim, BedtimeShmaBaladi, BedtimeShmaEdotHaMizrach } from './bedtime-shma';
+import { BirkatHamazonBaladi, BirkatHamazonEdotHaMizrach, BirkatHamazonSfard } from './birkat-hamazon';
 import type { ContentContext } from './context';
-import { HannukahCandlesEdotHaMizrach, HunnukahCandles } from './hannukah-candles';
+import { HannukahCandlesBaladi, HannukahCandlesEdotHaMizrach, HunnukahCandles } from './hannukah-candles';
 import {
     KiddushLevanahAshkenaz,
     KiddushLevanahBaladi,
@@ -15,10 +15,11 @@ import {
     KiddushLevanahSfard,
 } from './kiddush-levanah';
 import { MinchaAshkenaz, MinchaBaladi, MinchaEdotHaMizrach, MinchaSfard } from './mincha';
-import { IggerretHaramban, TfilatHaderech } from './other-texts';
+import { IggerretHaramban } from './other-texts';
 import type { PrayerBase } from './PrayerBase';
 import { PsalmsBook } from './psalms';
 import { ShacharitAshkenaz, ShacharitBaladi, ShacharitEdotHaMizrach, ShacharitSfard } from './shacharit';
+import { TfilatHaderech, TfilatHaderechBaladi } from './tfilat-haderech';
 
 export interface DocumentEntry {
     readonly name: TextName;
@@ -77,11 +78,15 @@ export const documentRegistry: readonly DocumentEntry[] = [
     entry('Arvit', ArvitBaladi, { dayCritical: DayCritical.NextDay }),
     entry('BedtimeShma', BedtimeShmaAshkenazim),
     entry('BedtimeShma', BedtimeShmaEdotHaMizrach),
+    entry('BedtimeShma', BedtimeShmaBaladi),
     entry('BirkatHamazon', BirkatHamazonSfard),
     entry('BirkatHamazon', BirkatHamazonEdotHaMizrach),
+    entry('BirkatHamazon', BirkatHamazonBaladi),
     entry('HannukahCandles', HunnukahCandles),
     entry('HannukahCandles', HannukahCandlesEdotHaMizrach),
+    entry('HannukahCandles', HannukahCandlesBaladi),
     entry('TfilatHaDerech', TfilatHaderech),
+    entry('TfilatHaDerech', TfilatHaderechBaladi),
     entry('KiddushLevanah', KiddushLevanahSfard),
     entry('KiddushLevanah', KiddushLevanahAshkenaz),
     entry('KiddushLevanah', KiddushLevanahEdotHaMizrach),

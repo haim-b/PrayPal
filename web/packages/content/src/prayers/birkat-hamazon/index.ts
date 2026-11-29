@@ -2,3 +2,4 @@
 export * from './BirkatHamazonBase';
 export * from './BirkatHamazonSfard';
 export * from './BirkatHamazonEdotHaMizrach';
+export * from './BirkatHamazonBaladi';

@@ -15,6 +15,7 @@ export * from './birkat-hamazon';
 export * from './hannukah-candles';
 export * from './kiddush-levanah';
 export * from './other-texts';
+export * from './tfilat-haderech';
 export * from './psalms';
 export * from './psalms-selection';
 export * from './meein-shalosh';

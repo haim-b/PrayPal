@@ -16,7 +16,7 @@ const additions = {
     },
     // The Xamarin text listed Xamarin's libraries.
     AboutText2:
-        'נעשה שימוש ב:\n- ספריית הזמנים KosherZmanim\n- React, Chakra UI, MobX\n- Capacitor\n- נוסח הסליחות לתעניות, הקינות לתשעה באב וברכת הלבנה בנוסח בלדי מתוך ויקיטקסט (he.wikisource.org), ברישיון CC BY-SA 4.0\n- נוסח קידוש לבנה באשכנז, ספרד ועדות המזרח מתוך ספריא (sefaria.org): סידור מצודה (CC BY), תורת אמת ומהדורת Shaliehsaboo',
+        'נעשה שימוש ב:\n- ספריית הזמנים KosherZmanim\n- React, Chakra UI, MobX\n- Capacitor\n- נוסח הסליחות לתעניות, הקינות לתשעה באב וברכת הלבנה בנוסח בלדי מתוך ויקיטקסט (he.wikisource.org), ברישיון CC BY-SA 4.0\n- נוסח קידוש לבנה באשכנז, ספרד ועדות המזרח מתוך ספריא (sefaria.org): סידור מצודה (CC BY), תורת אמת ומהדורת Shaliehsaboo\n- נוסח ברכת המזון, קריאת שמע שעל המיטה, תפילת הדרך והדלקת נרות חנוכה בנוסח בלדי מתוך התכלאל באתר יד מאיר (yadmeir.co.il)',
     Back: 'חזרה',
     Close: 'סגירה',
     More: 'עוד',

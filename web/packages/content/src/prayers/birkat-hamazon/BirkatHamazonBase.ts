@@ -60,11 +60,7 @@ export abstract class BirkatHamazonBase extends ParagraphsPrayerBase {
         const dayInfo = this.dayInfo;
         const yomTov = dayInfo.yomTov;
 
-        if (dayInfo.jewishCalendar.isRoshChodesh()) {
-            this.addText(T.BirkatHamazon_RoshHodesh);
-        } else if (yomTov === JewishCalendar.SUCCOS || yomTov === JewishCalendar.CHOL_HAMOED_SUCCOS || yomTov === JewishCalendar.HOSHANA_RABBA) {
-            this.addText(T.BirkatHamazon_Sukkot);
-        }
+        this.addDayHarachaman();
 
         let magdil = T.Magdil;
 
@@ -73,6 +69,17 @@ export abstract class BirkatHamazonBase extends ParagraphsPrayerBase {
         }
 
         this.addStringFormat(T.BirkatHamazon_P10, magdil);
+    }
+
+    /** The הרחמן for Rosh Chodesh or Sukkot. */
+    protected addDayHarachaman(): void {
+        const yomTov = this.dayInfo.yomTov;
+
+        if (this.dayInfo.jewishCalendar.isRoshChodesh()) {
+            this.addText(this.T.BirkatHamazon_RoshHodesh);
+        } else if (yomTov === JewishCalendar.SUCCOS || yomTov === JewishCalendar.CHOL_HAMOED_SUCCOS || yomTov === JewishCalendar.HOSHANA_RABBA) {
+            this.addText(this.T.BirkatHamazon_Sukkot);
+        }
     }
 
     protected addEnding(): void {}
