@@ -33,6 +33,7 @@ export function toTextDocument(
     title: string | null | undefined,
     items: readonly (SpanModel | ParagraphModel)[],
     hasGroups: boolean,
+    hasPrayerDirection = false,
 ): TextDocument {
     let sections: Section[];
 
@@ -46,5 +47,5 @@ export function toTextDocument(
         sections = [{ paragraphs: (items as ParagraphModel[]).map(toParagraph) }];
     }
 
-    return { title: orUndefined(title), hasGroups, sections };
+    return { title: orUndefined(title), hasGroups, ...(hasPrayerDirection && { hasPrayerDirection }), sections };
 }

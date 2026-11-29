@@ -4,7 +4,7 @@ import { DummyLogger } from 'logger-interface';
 import { Nusach } from '@praypal/contracts';
 import { createJewishCalendar } from './day/calendar';
 import { getCalendarMonth, isJewishLeapYear, shiftMonth } from './day/calendar-month';
-import { getBearingToHarHabayit } from './day/prayer-direction';
+import { getBearingToHarHabayit, HAR_HABAYIT } from './day/prayer-direction';
 import { ContentContext, type PrayerEnvironment } from './prayers/context';
 import { buildMeeinShalosh, getMeeinShaloshFormat, NO_MEEIN_SHALOSH_CHOICES } from './prayers/meein-shalosh';
 import {
@@ -118,5 +118,37 @@ describe('Prayer direction', () => {
         expect(fromTelAviv).toBeLessThan(130);
         expect(fromAmman).toBeGreaterThan(230);
         expect(fromAmman).toBeLessThan(270);
+    });
+
+    /** The bearing worked out another way: the chord to the target, in the north and east directions where one stands. */
+    function chordBearing(from: { latitude: number; longitude: number }): number {
+        const point = ({ latitude, longitude }: { latitude: number; longitude: number }) => {
+            const [lat, lon] = [(latitude * Math.PI) / 180, (longitude * Math.PI) / 180];
+            return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
+        };
+        const [lat, lon] = [(from.latitude * Math.PI) / 180, (from.longitude * Math.PI) / 180];
+        const p = point(from);
+        const t = point(HAR_HABAYIT);
+        const d = t.map((v, i) => v - p[i]);
+        const north = [-Math.sin(lat) * Math.cos(lon), -Math.sin(lat) * Math.sin(lon), Math.cos(lat)];
+        const east = [-Math.sin(lon), Math.cos(lon), 0];
+        const dot = (a: number[], b: number[]) => a.reduce((sum, v, i) => sum + v * b[i], 0);
+        return ((Math.atan2(dot(d, east), dot(d, north)) * 180) / Math.PI + 360) % 360;
+    }
+
+    it('aims at the Foundation Stone, from near and far (issue #60)', () => {
+        const places = {
+            kotelPlaza: { latitude: 31.7767, longitude: 35.2343 },
+            newYork: { latitude: 40.7128, longitude: -74.006 },
+            london: { latitude: 51.5074, longitude: -0.1278 },
+            melbourne: { latitude: -37.8136, longitude: 144.9631 },
+            telAviv: { latitude: 32.08, longitude: 34.78 },
+        };
+        for (const [name, place] of Object.entries(places)) {
+            expect(getBearingToHarHabayit(place), name).toBeCloseTo(chordBearing(place), 6);
+        }
+        // From the Kotel plaza the Foundation Stone is north-east, up the Mount.
+        expect(getBearingToHarHabayit(places.kotelPlaza)).toBeCloseTo(31.5, 0);
+        expect(getBearingToHarHabayit(places.newYork)).toBeCloseTo(54, 0);
     });
 });

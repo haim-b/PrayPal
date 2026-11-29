@@ -17,7 +17,7 @@ export abstract class MinchaBase extends SpansPrayerBase {
     }
 
     protected async createOverride(): Promise<void> {
-        this.addPrayerCompass();
+        this.showPrayerDirection();
         this.addOpening();
         this.addAshrey();
 

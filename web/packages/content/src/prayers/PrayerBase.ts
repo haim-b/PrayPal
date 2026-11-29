@@ -12,7 +12,7 @@
 import { Nusach, type TextDocument } from '@praypal/contracts';
 import type { DayJewishInfo } from '../day/DayJewishInfo';
 import { ContentContext } from './context';
-import { ParagraphModel, sectionedSpan, SpanModel, SpecialControlModel } from './models';
+import { ParagraphModel, sectionedSpan, SpanModel } from './models';
 import { createParagraphForStringFormat, PrayersHelper } from './PrayersHelper';
 import { toTextDocument } from './to-text-document';
 
@@ -22,6 +22,7 @@ export abstract class PrayerBase<T extends SpanModel | ParagraphModel> {
     protected readonly items: T[] = [];
     title: Title;
     hasGroups = false;
+    hasPrayerDirection = false;
     private dayInfoValue: DayJewishInfo | undefined;
     private helper: PrayersHelper | undefined;
 
@@ -121,7 +122,7 @@ export abstract class PrayerBase<T extends SpanModel | ParagraphModel> {
 
     /** The generated document, in the contracts' shape. */
     toTextDocument(): TextDocument {
-        return toTextDocument(this.title, this.items, this.hasGroups);
+        return toTextDocument(this.title, this.items, this.hasGroups, this.hasPrayerDirection);
     }
 }
 
@@ -193,14 +194,11 @@ export abstract class SpansPrayerBase extends PrayerBase<SpanModel> {
     }
 
     /**
-     * New in this app: the prayer compass, collapsed, as the prayer's first paragraph, in an untitled section (no
-     * heading, and not in the jump list). For the prayers said facing Jerusalem: Shacharit, Mincha and Arvit.
+     * New in this app: a prayer said facing Jerusalem (Shacharit, Mincha and Arvit), for which the reader offers the
+     * prayer direction from its title bar (issue #60).
      */
-    protected addPrayerCompass(): void {
-        const compass = new SpecialControlModel('prayer-compass');
-        compass.title = this.A.PrayingDirectionTitle;
-        compass.isCollapsible = true;
-        this.addParagraph(compass);
+    protected showPrayerDirection(): void {
+        this.hasPrayerDirection = true;
     }
 
     getItemsCount(): number {

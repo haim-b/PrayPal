@@ -29,10 +29,21 @@ export const PermissionsService = Symbol.for('PermissionsService');
 /** Stops a subscription. */
 export type Unsubscribe = () => void;
 
+/** A compass reading. */
+export interface CompassReading {
+    /**
+     * Where the top of the screen points (or the back of the device, when it is held upright), in degrees clockwise
+     * from true north.
+     */
+    readonly heading: number;
+    /** Whether the compass needs calibrating; undefined when the device doesn't tell. */
+    readonly needsCalibration?: boolean;
+}
+
 export interface CompassService {
     readonly isSupported: boolean;
-    /** Calls `onHeading` with the device heading in degrees clockwise from true north. */
-    watchHeading(onHeading: (headingDegrees: number) => void): Promise<Unsubscribe>;
+    /** Calls `onReading` with each reading. `position` gives the magnetic declination there, to turn to true north. */
+    watchHeading(position: Geoposition, onReading: (reading: CompassReading) => void): Promise<Unsubscribe>;
 }
 export const CompassService = Symbol.for('CompassService');
 

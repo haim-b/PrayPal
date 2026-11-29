@@ -71,6 +71,9 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
     /** Shown above the text when it failed part way, or the text itself has a notice. */
     @observable message: { level: 'warning' | 'error'; text: string } | undefined = undefined;
 
+    /** The compass of the prayer direction dialog (issue #60); it runs only while the dialog shows it. */
+    readonly compass: CompassViewModel;
+
     textName = '';
     textParam: string | undefined;
     /** The paragraph to scroll to when the text is shown (`StartFromParagraphIndex`). */
@@ -83,7 +86,7 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
         @inject(PrayersManager) private readonly prayersManager: PrayersManager,
         @inject(SettingsManager) settingsManager: SettingsManager,
         @inject(factory(TefillinMirrorViewModel)) private readonly mirrorFactory: () => TefillinMirrorViewModel,
-        @inject(factory(CompassViewModel)) private readonly compassFactory: () => CompassViewModel,
+        @inject(factory(CompassViewModel)) compassFactory: () => CompassViewModel,
         @inject(NotificationsInteractionManager) private readonly notifications: InteractionManager,
         @inject(ScreenWakeService) private readonly screenWake: ScreenWakeService,
         @inject(RoutesManager) routesManager: RoutesManager,
@@ -91,6 +94,7 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
         @inject(Logger) logger: Logger,
     ) {
         super(interactionManager, logger, routesManager);
+        this.compass = compassFactory();
         this.useLargeFont = settingsManager.get('useLargeFont');
         makeObservable(this);
         // Within a prayer the screen stays on; elsewhere the device's own timeout applies (issue #50).
@@ -106,6 +110,11 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
 
     @computed get title(): string {
         return this.document?.title || t(TEXT_TITLE_KEYS[this.textName] ?? 'ApplicationTitle');
+    }
+
+    /** A prayer said facing Jerusalem: the title bar offers the prayer direction. */
+    @computed get hasPrayerDirection(): boolean {
+        return !!this.document?.hasPrayerDirection;
     }
 
     @computed get jumpTargets(): readonly JumpTarget[] {
@@ -200,8 +209,6 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
                 mirror.setTitle(paragraph.title ?? '');
                 return mirror;
             }
-            case 'prayer-compass':
-                return this.compassFactory();
         }
     }
 }

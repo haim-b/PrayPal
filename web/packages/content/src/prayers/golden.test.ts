@@ -102,9 +102,6 @@ function expandParagraph(p: GoldenParagraph) {
     };
 }
 
-/** The prayer compass is new in this app, so the Xamarin goldens don't have it. */
-const isPrayerCompass = (p: ParagraphModel) => p instanceof SpecialControlModel && p.special === 'prayer-compass';
-
 function actualParagraph(p: ParagraphModel) {
     return {
         title: normalize(p.title),
@@ -183,9 +180,7 @@ async function actualDocument(golden: GoldenFile, texts: ContentTexts, date: str
 
     const items = doc?.Items ?? [];
     const sections = doc?.hasGroups
-        ? (items as SpanModel[])
-              .filter((s) => !s.paragraphs.every(isPrayerCompass))
-              .map((s) => ({
+        ? (items as SpanModel[]).map((s) => ({
               title: normalize(s.title),
               shortTitle: normalize(s.shortTitle),
               paragraphs: s.paragraphs.map(actualParagraph),

@@ -38,7 +38,7 @@ export abstract class ArvitBase extends SpansPrayerBase {
         const dayInfo = this.dayInfo;
         const env = this.ctx.env;
 
-        this.addPrayerCompass();
+        this.showPrayerDirection();
 
         if (this.isYomHaazmaut()) {
             this.addYomHaazmaut();

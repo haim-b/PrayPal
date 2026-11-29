@@ -63,21 +63,18 @@ describe('special paragraphs', () => {
     for (const textName of ['Shacharit', 'Mincha', 'Arvit']) {
         // Every version there is.
         for (const nusach of nusachs.filter((n) => findDocument(textName, n))) {
-            it(`starts ${textName} (${Nusach[nusach]}) with the prayer compass, collapsed`, async () => {
+            it(`offers the prayer direction in ${textName} (${Nusach[nusach]}), not as a paragraph (issue #60)`, async () => {
                 const document = await generate(textName, nusach);
-                const [first] = document.sections;
-
-                expect(first.title).toBeUndefined();
-                expect(first.paragraphs).toHaveLength(1);
-                const [compass] = first.paragraphs;
-                expect(compass.content).toBe('prayer-compass');
-                expect(compass.title).toBe('כיוון תפילה');
-                expect(compass.isCollapsible).toBe(true);
-                expect(compass.isExpanded).toBe(false);
-                expect(allParagraphs(document).filter((p) => p.content === 'prayer-compass')).toHaveLength(1);
+                expect(document.hasPrayerDirection).toBe(true);
+                expect(allParagraphs(document).filter((p) => !isTextContent(p.content) && p.content !== 'tefillin-mirror')).toEqual([]);
             });
         }
     }
+
+    it('offers no prayer direction in other texts', async () => {
+        const document = await generate('BirkatHamazon', Nusach.Sfard);
+        expect(document.hasPrayerDirection).toBeUndefined();
+    });
 
     it('places the tefillin mirror in Shacharit', async () => {
         const document = await generate('Shacharit', Nusach.Sfard);

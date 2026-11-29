@@ -4,7 +4,16 @@ import { DummyLogger } from 'logger-interface';
 import { SingleConcurrentInteractionManager } from 'mvvm-mobx';
 import type { RoutesManager } from 'mvvm-lib-local';
 import { runInAction } from 'mobx';
-import { Prayer, type CameraService, type CompassService, type PermissionsService, type ScreenWakeService, type TelemetryService } from '@praypal/contracts';
+import {
+    Prayer,
+    type CameraService,
+    type CompassReading,
+    type CompassService,
+    type Geoposition,
+    type PermissionsService,
+    type ScreenWakeService,
+    type TelemetryService,
+} from '@praypal/contracts';
 import '../i18n';
 import type { LocationManager } from '../managers/location/LocationManager';
 import type { PrayersManager } from '../managers/prayers/PrayersManager';
@@ -108,19 +117,24 @@ describe('CompassViewModel', () => {
     const TEL_AVIV = { latitude: 32.08, longitude: 34.78 };
 
     function createCompass(position: typeof TEL_AVIV | undefined) {
-        let onHeading: ((heading: number) => void) | undefined;
+        let onReading: ((reading: CompassReading) => void) | undefined;
         const stop = vi.fn();
         const compassService: CompassService = {
             isSupported: true,
-            watchHeading: vi.fn(async (callback: (heading: number) => void) => {
-                onHeading = callback;
+            watchHeading: vi.fn(async (_position: Geoposition, callback: (reading: CompassReading) => void) => {
+                onReading = callback;
                 return stop;
             }),
         };
         const permissions = { request: vi.fn(async () => 'granted'), check: vi.fn() } as unknown as PermissionsService;
         const location = { getCurrentPosition: async () => position } as unknown as LocationManager;
         const compass = new CompassViewModel(location, fakeSettings(), compassService, permissions, new DummyLogger());
-        return { compass, compassService, stop, turnTo: (heading: number) => onHeading?.(heading) };
+        return {
+            compass,
+            compassService,
+            stop,
+            turnTo: (heading: number, needsCalibration?: boolean) => onReading?.({ heading, needsCalibration }),
+        };
     }
 
     const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -133,6 +147,7 @@ describe('CompassViewModel', () => {
         runInAction(() => (compass.isActive = true));
         await settle();
         expect(compassService.watchHeading).toHaveBeenCalledOnce();
+        expect(compassService.watchHeading).toHaveBeenCalledWith(TEL_AVIV, expect.any(Function));
 
         turnTo(0);
         // East-southeast of Tel Aviv: between 90° and 135°.
@@ -144,13 +159,71 @@ describe('CompassViewModel', () => {
         expect(compass.angle).toBeUndefined();
     });
 
-    it('says to turn on location when there is no position', async () => {
-        const { compass, compassService } = createCompass(undefined);
+    it('tells when the compass needs calibrating, only when the device says so (issue #60)', async () => {
+        const { compass, turnTo } = createCompass(TEL_AVIV);
+        runInAction(() => (compass.isActive = true));
+        await settle();
+
+        turnTo(10);
+        expect(compass.needsCalibration).toBeUndefined();
+        turnTo(10, true);
+        expect(compass.needsCalibration).toBe(true);
+        turnTo(10, false);
+        expect(compass.needsCalibration).toBe(false);
+
+        runInAction(() => (compass.isActive = false));
+        expect(compass.needsCalibration).toBeUndefined();
+    });
+
+    it('offers to allow location when there is no position, and starts once allowed (issue #60)', async () => {
+        let position: typeof TEL_AVIV | undefined;
+        const settings = fakeSettings();
+        const location = {
+            getCurrentPosition: async () => position,
+            forgetCached: vi.fn(),
+        } as unknown as LocationManager;
+        const permissions = {
+            request: vi.fn(async (kind: string) => {
+                if (kind === 'location') {
+                    position = TEL_AVIV;
+                }
+                return 'granted';
+            }),
+            check: vi.fn(),
+        } as unknown as PermissionsService;
+        const compassService: CompassService = { isSupported: true, watchHeading: vi.fn(async () => vi.fn()) };
+        const compass = new CompassViewModel(location, settings, compassService, permissions, new DummyLogger());
 
         runInAction(() => (compass.isActive = true));
         await settle();
 
         expect(compass.errorMessage).toBeTruthy();
+        expect(compass.missingPermission).toBe('location');
+        expect(compassService.watchHeading).not.toHaveBeenCalled();
+
+        await compass.allowCommand.execute();
+        await settle();
+
+        expect(permissions.request).toHaveBeenCalledWith('location');
+        expect(settings.get('useLocation')).toBe(true);
+        expect(compass.errorMessage).toBeUndefined();
+        expect(compass.missingPermission).toBeUndefined();
+        expect(compassService.watchHeading).toHaveBeenCalledWith(TEL_AVIV, expect.any(Function));
+    });
+
+    it('offers to allow the motion sensors when they are not allowed (issue #60)', async () => {
+        const permissions = { request: vi.fn(async () => 'denied'), check: vi.fn() } as unknown as PermissionsService;
+        const location = { getCurrentPosition: async () => TEL_AVIV } as unknown as LocationManager;
+        const compassService: CompassService = { isSupported: true, watchHeading: vi.fn(async () => vi.fn()) };
+        const compass = new CompassViewModel(location, fakeSettings(), compassService, permissions, new DummyLogger());
+
+        runInAction(() => (compass.isActive = true));
+        await settle();
+
+        expect(compass.missingPermission).toBe('motion');
+        await compass.allowCommand.execute();
+        expect(permissions.request).toHaveBeenLastCalledWith('motion');
+        expect(compass.missingPermission).toBe('motion');
         expect(compassService.watchHeading).not.toHaveBeenCalled();
     });
 

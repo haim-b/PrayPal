@@ -3,6 +3,7 @@ import {
     Button,
     CloseButton,
     createSlotRecipeContext,
+    Dialog,
     Drawer,
     Flex,
     IconButton,
@@ -24,7 +25,8 @@ import { AppText, PrayerText } from '../../common/AppText';
 import { CollapsiblePanel } from '../../common/CollapsiblePanel';
 import { Notice } from '../../common/Notice';
 import { PageLayout } from '../../common/PageLayout';
-import { JumpListIcon } from '../../icons';
+import { CompassIcon, JumpListIcon } from '../../icons';
+import type { CompassViewModel } from '../prayer-direction/CompassViewModel';
 import { findActiveHeading, toReaderRows, type ReaderRow } from './reader-rows';
 import type { JumpTarget, ReaderItem, TextReaderViewModel } from './TextReaderViewModel';
 
@@ -61,6 +63,7 @@ const stickyHeadingStyle: CSSProperties = { position: 'sticky', top: 0, pointerE
 
 export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<TextReaderViewModel>) => {
     const [isJumpListOpen, setJumpListOpen] = useState(false);
+    const [isPrayerDirectionOpen, setPrayerDirectionOpen] = useState(false);
     const hasJumpList = vm.jumpTargets.length > 0;
     const openJumpList = hasJumpList ? () => setJumpListOpen(true) : undefined;
 
@@ -159,11 +162,18 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
             viewModel={vm}
             scrollRef={setScrollElement}
             actions={
-                hasJumpList && (
-                    <IconButton variant="appBar" aria-label={t('JumpToSection')} onClick={() => setJumpListOpen(true)}>
-                        <JumpListIcon />
-                    </IconButton>
-                )
+                <>
+                    {vm.hasPrayerDirection && (
+                        <IconButton variant="appBar" aria-label={t('PrayingDirectionTitle')} onClick={() => setPrayerDirectionOpen(true)}>
+                            <CompassIcon />
+                        </IconButton>
+                    )}
+                    {hasJumpList && (
+                        <IconButton variant="appBar" aria-label={t('JumpToSection')} onClick={() => setJumpListOpen(true)}>
+                            <JumpListIcon />
+                        </IconButton>
+                    )}
+                </>
             }
         >
             <ReaderRoot size={vm.useLargeFont ? 'large' : 'regular'}>
@@ -230,6 +240,8 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
                 onClose={() => setJumpListOpen(false)}
                 onJump={jumpTo}
             />
+
+            <PrayerDirectionDialog open={isPrayerDirectionOpen} compass={vm.compass} onClose={() => setPrayerDirectionOpen(false)} />
         </PageLayout>
     );
 });
@@ -371,4 +383,35 @@ const JumpList = ({ open, targets, compact, title, onClose, onJump }: JumpListPr
             </Drawer.Positioner>
         </Portal>
     </Drawer.Root>
+);
+
+interface PrayerDirectionDialogProps {
+    open: boolean;
+    compass: CompassViewModel;
+    onClose: () => void;
+}
+
+/**
+ * The prayer direction, over the prayer (issue #60). The compass runs only while the dialog shows it: the presenter
+ * makes it active.
+ */
+const PrayerDirectionDialog = ({ open, compass, onClose }: PrayerDirectionDialogProps) => (
+    <Dialog.Root open={open} onOpenChange={(e) => !e.open && onClose()} placement="center" size="xs" lazyMount unmountOnExit>
+        <Portal>
+            <Dialog.Backdrop />
+            <Dialog.Positioner>
+                <Dialog.Content mx="4">
+                    <Dialog.Header>
+                        <Dialog.Title>{t('PrayingDirectionTitle')}</Dialog.Title>
+                    </Dialog.Header>
+                    <Dialog.Body pb="6">
+                        <ViewModelPresenter viewModel={compass} />
+                    </Dialog.Body>
+                    <Dialog.CloseTrigger asChild>
+                        <CloseButton size="sm" />
+                    </Dialog.CloseTrigger>
+                </Dialog.Content>
+            </Dialog.Positioner>
+        </Portal>
+    </Dialog.Root>
 );

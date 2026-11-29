@@ -45,6 +45,8 @@ const additions = {
     UnitsTraditional: 'מידות חז״ל',
     UnitsModern: 'מידות של היום',
     UnitsTapToConvert: 'הקשה על יחידה ממירה ממנה.',
+    CompassLocationPermissionNeeded: 'כדי להציג את הכיוון יש לאפשר גישה למיקום.',
+    AllowAccess: 'לאפשר גישה',
     CompassPermissionNeeded: 'כדי להציג את הכיוון יש לאפשר גישה לחיישני התנועה.',
     CameraNotSupported: 'המצלמה אינה זמינה במכשיר הזה.',
     CameraBusy: 'לא ניתן לפתוח את המצלמה כרגע. ייתכן שאפליקציה אחרת משתמשת בה.',

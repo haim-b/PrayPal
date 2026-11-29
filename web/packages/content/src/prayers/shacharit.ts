@@ -57,7 +57,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
         const H = this.H;
         const dayInfo = this.dayInfo;
 
-        this.addPrayerCompass();
+        this.showPrayerDirection();
 
         // Sedder Hashkama
         const hashkama = new SpanModel(A.SederHashkamaTitle);
@@ -890,7 +890,7 @@ export class ShacharitAshkenaz extends ShacharitSfard {
         const H = this.H;
         const dayInfo = this.dayInfo;
 
-        this.addPrayerCompass();
+        this.showPrayerDirection();
 
         // Sedder Hashkama
         const hashkama = new SpanModel(A.SederHashkamaTitle);
@@ -1147,7 +1147,7 @@ export class ShacharitEdotHaMizrach extends ShacharitBase {
         const P = (n: string) => this.P(n);
         const dayInfo = this.dayInfo;
 
-        this.addPrayerCompass();
+        this.showPrayerDirection();
 
         // Sedder Hashkama
         const hashkama = new SpanModel(A.SederHashkamaTitle, E.GiluyDaat, T.ModeAni);
@@ -1515,7 +1515,7 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
         const P = (n: string) => this.P(n);
         const dayInfo = this.dayInfo;
 
-        this.addPrayerCompass();
+        this.showPrayerDirection();
 
         // Sedder Hashkama
         const hashkama = new SpanModel(A.SederHashkamaTitle, T.ModeAni);
