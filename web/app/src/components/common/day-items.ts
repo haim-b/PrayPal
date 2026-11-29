@@ -73,3 +73,8 @@ export function createOmerItem(jc: JewishCalendar): ListItemViewModel | undefine
     }
     return undefined;
 }
+
+/** Edot HaMizrach and Baladi call it Birkat HaLevanah. */
+export function kiddushLevanahTitle(nusach: Nusach): string {
+    return nusach === Nusach.EdotMizrach || nusach === Nusach.Baladi ? t('BirkatHalevanahTitle') : t('KiddushLevanahTitle');
+}

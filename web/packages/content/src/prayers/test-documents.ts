@@ -28,6 +28,7 @@ export interface PlainParagraph {
     readonly title: string;
     /** Without niqqud. */
     readonly text: string;
+    readonly isCollapsible?: boolean;
 }
 
 /**
@@ -77,6 +78,7 @@ export async function generatePlain(textName: string, nusach: Nusach, now: Date,
             section: section.title ?? '',
             title: p.title ?? '',
             text: plain(isTextContent(p.content) ? p.content.map((run) => run.text).join('') : ''),
+            isCollapsible: p.isCollapsible,
         })),
     );
 }

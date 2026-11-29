@@ -142,6 +142,26 @@ export class PrayersHelper {
         return span;
     }
 
+    /**
+     * Some verses of a psalm, as `getPsalm` (new in this app, for Kiddush Levanah, issue #58). Verses are numbered from
+     * 1, as in the book; the psalms' texts end each verse with a period or a colon.
+     */
+    getPsalmVerses(num: number, verses: readonly number[], useVersePrefixInTitle = false): SpanModel {
+        const span = this.getPsalm(num, useVersePrefixInTitle);
+        const all = span.paragraphs[0].content
+            .map((run) => run.text)
+            .join('')
+            .trim()
+            .split(/(?<=[.:׃])\s+/);
+        const missing = verses.find((verse) => verse < 1 || verse > all.length);
+        if (missing !== undefined) {
+            throw new RangeError(`Psalm ${num} has no verse ${missing}.`);
+        }
+
+        span.paragraphs[0] = new ParagraphModel(verses.map((verse) => all[verse - 1]).join(' '));
+        return span;
+    }
+
     getHalfKadish(dayInfo: DayJewishInfo, includeTitle = true, isCollapsible = true, isExpanded = false): ParagraphModel {
         const p = createParagraphForStringFormat(
             this.T.HaziKadish,

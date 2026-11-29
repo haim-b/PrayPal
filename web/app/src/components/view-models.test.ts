@@ -5,6 +5,7 @@ import { SingleConcurrentInteractionManager } from 'mvvm-mobx';
 import type { RoutesManager } from 'mvvm-lib-local';
 import { runInAction } from 'mobx';
 import {
+    Nusach,
     Prayer,
     type CameraService,
     type CompassReading,
@@ -325,6 +326,7 @@ describe('SummaryViewModel', () => {
         getSunrise: async () => undefined,
         getSunset: async () => undefined,
         getCandleLighting: async () => undefined,
+        getKiddushLevanah: async () => undefined,
         getNightChatzot: async () => undefined,
     });
 
@@ -335,10 +337,10 @@ describe('SummaryViewModel', () => {
         forgetCached: vi.fn(),
     };
 
-    const createSummary = () =>
+    const createSummary = (zmanim: Partial<ZmanimManager> = {}, settings = fakeSettings()) =>
         new SummaryViewModel(
-            fakeZmanim(),
-            fakeSettings(),
+            { ...fakeZmanim(), ...zmanim },
+            settings,
             location,
             routes,
             { trackError: vi.fn(), trackEvent: vi.fn() } as TelemetryService,
@@ -373,6 +375,31 @@ describe('SummaryViewModel', () => {
         } finally {
             vi.useRealTimers();
             travelling = false;
+        }
+    });
+
+    it('lists Kiddush Levanah under today while it may be said, by its name in the nusach (issue #58)', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        try {
+            const end = new Date(2026, 10, 24, 16, 28);
+            const today = (vm: SummaryViewModel) => vm.groups[1].items.map((item) => [item.title, item.subtitle]);
+
+            const notNow = createSummary();
+            await showAt(notNow, new Date(2026, 10, 17, 21));
+            expect(today(notNow).map(([title]) => title)).not.toContain('קידוש לבנה');
+
+            const ashkenaz = createSummary({ getKiddushLevanah: async () => ({ start: new Date(2026, 10, 12, 22), end }) });
+            await showAt(ashkenaz, new Date(2026, 10, 17, 21));
+            const [, until] = today(ashkenaz).find(([title]) => title === 'קידוש לבנה')!;
+            expect(until).toMatch(/^עד יום שלישי .*16:28/);
+
+            const settings = fakeSettings();
+            await settings.set('nusach', Nusach.EdotMizrach);
+            const edot = createSummary({ getKiddushLevanah: async () => ({ start: new Date(2026, 10, 16, 22), end }) }, settings);
+            await showAt(edot, new Date(2026, 10, 17, 21));
+            expect(today(edot).map(([title]) => title)).toContain('ברכת הלבנה');
+        } finally {
+            vi.useRealTimers();
         }
     });
 

@@ -37,6 +37,7 @@ export const PrayerNames = {
     HannukahCandles: 'HannukahCandles',
     MeeinShalosh: 'MeeinShalosh',
     BedtimeShma: 'BedtimeShma',
+    KiddushLevanah: 'KiddushLevanah',
 } as const;
 export type PrayerName = (typeof PrayerNames)[keyof typeof PrayerNames];
 

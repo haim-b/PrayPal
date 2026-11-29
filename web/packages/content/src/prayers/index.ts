@@ -13,6 +13,7 @@ export * from './arvit';
 export * from './bedtime-shma';
 export * from './birkat-hamazon';
 export * from './hannukah-candles';
+export * from './kiddush-levanah';
 export * from './other-texts';
 export * from './psalms';
 export * from './psalms-selection';

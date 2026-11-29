@@ -129,6 +129,24 @@ export class ContentContext {
         return this.texts.kinnot?.[`${set}Title`] ?? this.texts.kinnot?.Title ?? '';
     }
 
+    /**
+     * A text of the user's nusach that the C# app didn't have, so its generated provider has no property for it (such
+     * as Kiddush Levanah's, issue #58): the nusach's own, else Sfard's, like the providers. Throws when missing.
+     */
+    nusachText(key: string): string {
+        const own = {
+            [Nusach.Sfard]: undefined,
+            [Nusach.Ashkenaz]: this.texts.PrayersAshkenaz,
+            [Nusach.EdotMizrach]: this.texts.PrayersEdotMizrach,
+            [Nusach.Baladi]: this.texts.PrayersBaladi,
+        }[this.env.nusach];
+        const value = own?.[key] ?? this.texts.PrayersSfard[key];
+        if (value === undefined) {
+            throw new Error(`Missing prayer text: ${key}`);
+        }
+        return value;
+    }
+
     /** `Psalms.ResourceManager.GetString(name)`: undefined when missing. */
     psalm(name: string): string | undefined {
         return this.psalms[name];

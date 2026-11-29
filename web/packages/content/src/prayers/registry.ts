@@ -8,6 +8,12 @@ import { BedtimeShmaAshkenazim, BedtimeShmaEdotHaMizrach } from './bedtime-shma'
 import { BirkatHamazonEdotHaMizrach, BirkatHamazonSfard } from './birkat-hamazon';
 import type { ContentContext } from './context';
 import { HannukahCandlesEdotHaMizrach, HunnukahCandles } from './hannukah-candles';
+import {
+    KiddushLevanahAshkenaz,
+    KiddushLevanahBaladi,
+    KiddushLevanahEdotHaMizrach,
+    KiddushLevanahSfard,
+} from './kiddush-levanah';
 import { MinchaAshkenaz, MinchaBaladi, MinchaEdotHaMizrach, MinchaSfard } from './mincha';
 import { IggerretHaramban, TfilatHaderech } from './other-texts';
 import type { PrayerBase } from './PrayerBase';
@@ -76,6 +82,10 @@ export const documentRegistry: readonly DocumentEntry[] = [
     entry('HannukahCandles', HunnukahCandles),
     entry('HannukahCandles', HannukahCandlesEdotHaMizrach),
     entry('TfilatHaDerech', TfilatHaderech),
+    entry('KiddushLevanah', KiddushLevanahSfard),
+    entry('KiddushLevanah', KiddushLevanahAshkenaz),
+    entry('KiddushLevanah', KiddushLevanahEdotHaMizrach),
+    entry('KiddushLevanah', KiddushLevanahBaladi),
     entry('IggerretHaramban', IggerretHaramban),
     entry('Psalms', PsalmsBook, { hasParameter: true }),
 ];

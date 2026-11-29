@@ -1,5 +1,5 @@
 import type { DayCritical, Geoposition, PrayerInfo } from '@praypal/contracts';
-import type { DayJewishInfo } from '@praypal/content';
+import type { DayJewishInfo, KiddushLevanahTime } from '@praypal/content';
 
 /**
  * Jewish day and prayer times for the user's location and settings (`TimeService.cs`).
@@ -21,5 +21,7 @@ export interface ZmanimManager {
     /** Candle lighting for this week's Shabbat. */
     getCandleLighting(now?: Date): Promise<Date | undefined>;
     getNightChatzot(fallBackToCivilMidnight: boolean, date?: Date): Promise<Date | undefined>;
+    /** This month's time for Kiddush Levanah in the user's nusach, if it may be said now (issue #58). */
+    getKiddushLevanah(now?: Date): Promise<KiddushLevanahTime | undefined>;
 }
 export const ZmanimManager = Symbol.for('ZmanimManager');

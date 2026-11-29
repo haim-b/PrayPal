@@ -60,7 +60,8 @@ const allParagraphs = (document: TextDocument) => document.sections.flatMap((sec
 describe('special paragraphs', () => {
     const nusachs = [Nusach.Sfard, Nusach.Ashkenaz, Nusach.EdotMizrach, Nusach.Baladi];
 
-    for (const textName of ['Shacharit', 'Mincha', 'Arvit']) {
+    // Kiddush Levanah too (issue #58).
+    for (const textName of ['Shacharit', 'Mincha', 'Arvit', 'KiddushLevanah']) {
         // Every version there is.
         for (const nusach of nusachs.filter((n) => findDocument(textName, n))) {
             it(`offers the prayer direction in ${textName} (${Nusach[nusach]}), not as a paragraph (issue #60)`, async () => {

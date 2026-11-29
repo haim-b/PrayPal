@@ -16,7 +16,7 @@ const additions = {
     },
     // The Xamarin text listed Xamarin's libraries.
     AboutText2:
-        'נעשה שימוש ב:\n- ספריית הזמנים KosherZmanim\n- React, Chakra UI, MobX\n- Capacitor\n- נוסח הסליחות לתעניות והקינות לתשעה באב מתוך ויקיטקסט (he.wikisource.org), ברישיון CC BY-SA 4.0',
+        'נעשה שימוש ב:\n- ספריית הזמנים KosherZmanim\n- React, Chakra UI, MobX\n- Capacitor\n- נוסח הסליחות לתעניות, הקינות לתשעה באב וברכת הלבנה בנוסח בלדי מתוך ויקיטקסט (he.wikisource.org), ברישיון CC BY-SA 4.0\n- נוסח קידוש לבנה באשכנז, ספרד ועדות המזרח מתוך ספריא (sefaria.org): סידור מצודה (CC BY), תורת אמת ומהדורת Shaliehsaboo',
     Back: 'חזרה',
     Close: 'סגירה',
     More: 'עוד',
@@ -45,6 +45,7 @@ const additions = {
     UnitsTraditional: 'מידות חז״ל',
     UnitsModern: 'מידות של היום',
     UnitsTapToConvert: 'הקשה על יחידה ממירה ממנה.',
+    KiddushLevanahUntil: 'עד {0}',
     CompassLocationPermissionNeeded: 'כדי להציג את הכיוון יש לאפשר גישה למיקום.',
     AllowAccess: 'לאפשר גישה',
     CompassPermissionNeeded: 'כדי להציג את הכיוון יש לאפשר גישה לחיישני התנועה.',

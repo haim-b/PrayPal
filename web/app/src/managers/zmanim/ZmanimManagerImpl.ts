@@ -7,6 +7,7 @@ import {
     getCandleLighting,
     getCurrentPrayer,
     getDayInfo,
+    getKiddushLevanahNow,
     getMinchaInfo,
     getNightChatzot,
     getShacharitInfo,
@@ -14,6 +15,7 @@ import {
     getSunset,
     getUpcomingPrayers,
     type DayJewishInfo,
+    type KiddushLevanahTime,
 } from '@praypal/content';
 import { LocationManager } from '../location/LocationManager';
 import { SettingsManager } from '../settings/SettingsManager';
@@ -69,6 +71,10 @@ export class ZmanimManagerImpl implements ZmanimManager {
 
     async getNightChatzot(fallBackToCivilMidnight: boolean, date: Date = new Date()): Promise<Date | undefined> {
         return getNightChatzot(date, await this.position(), fallBackToCivilMidnight);
+    }
+
+    async getKiddushLevanah(now: Date = new Date()): Promise<KiddushLevanahTime | undefined> {
+        return getKiddushLevanahNow(now, await this.position(), this.settingsManager.get('nusach'), this.isInIsrael());
     }
 
     private async position(): Promise<Geoposition> {

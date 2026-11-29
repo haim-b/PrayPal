@@ -18,7 +18,7 @@ import { t, tf } from '../../../i18n';
 import { LocationManager } from '../../../managers/location/LocationManager';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
 import { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
-import { createOmerItem, createPrayerItems } from '../../common/day-items';
+import { createOmerItem, createPrayerItems, kiddushLevanahTitle } from '../../common/day-items';
 import { formatDayName, formatTime, formatTimeRange } from '../../common/format';
 import { ListGroupViewModel, ListItemViewModel } from '../../common/ListItemViewModel';
 import { goToTarget, openText, type OpenTarget } from '../../common/open-target';
@@ -137,7 +137,7 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
 
         const nowItems = await this.getNowItems(jc, now);
         const nowTitles = new Set(nowItems.map((item) => item.title));
-        const todayItems = (await this.getTodayItems(jc)).filter((item) => !nowTitles.has(item.title));
+        const todayItems = (await this.getTodayItems(jc, now)).filter((item) => !nowTitles.has(item.title));
         const weekItems = await this.getWeekItems(jc, now);
         const endOfShma = (await this.zmanimManager.getShacharitInfo(now))?.endOfShma;
 
@@ -196,7 +196,7 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
         return items;
     }
 
-    private async getTodayItems(jc: JewishCalendar): Promise<ListItemViewModel[]> {
+    private async getTodayItems(jc: JewishCalendar, now: Date): Promise<ListItemViewModel[]> {
         const nusach = this.settingsManager.get('nusach');
         const date = jewishCalendarToDate(jc);
         const items: ListItemViewModel[] = [];
@@ -211,6 +211,18 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
         items.push(...createPrayerItems(await this.zmanimManager.getShacharitInfo(date), nusach, this.openCommand));
         items.push(...createPrayerItems(await this.zmanimManager.getMinchaInfo(date), nusach, this.openCommand));
         items.push(...createPrayerItems(await this.zmanimManager.getArvitInfo(date), nusach, this.openCommand));
+
+        const kiddushLevanah = await this.zmanimManager.getKiddushLevanah(now);
+        if (kiddushLevanah) {
+            items.push(
+                ListItemViewModel.action(
+                    kiddushLevanahTitle(nusach),
+                    tf('KiddushLevanahUntil', `${formatDayName(kiddushLevanah.end)} ${formatTime(kiddushLevanah.end)}`),
+                    this.openCommand,
+                    openText(PrayerNames.KiddushLevanah),
+                ),
+            );
+        }
 
         const sunrise = await this.zmanimManager.getSunrise();
         if (sunrise) {

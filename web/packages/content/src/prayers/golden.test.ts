@@ -325,9 +325,14 @@ describe.skipIf(!hasGolden)('golden: resource texts match the C# resources', () 
         it(name, () => {
             const expected = readJson<Record<string, string>>(join(resourcesDir, `${name}.json`));
             const actual = readJson<Record<string, string>>(join(textsDir, `${name}.json`));
-            // The texts here have their instructions marked (issue #29); the C# ones don't.
+            // The texts here have their instructions marked (issue #29); the C# ones don't. Texts the C# app didn't
+            // have (such as Kiddush Levanah's, issue #58) are left out.
             const norm = (o: Record<string, string>) =>
-                Object.fromEntries(Object.entries(o).map(([k, v]) => [k, normalize(withoutInstructionMarks(v))]));
+                Object.fromEntries(
+                    Object.entries(o)
+                        .filter(([k]) => k in expected)
+                        .map(([k, v]) => [k, normalize(withoutInstructionMarks(v))]),
+                );
             expect(norm(actual)).toEqual(norm(expected));
         });
     }

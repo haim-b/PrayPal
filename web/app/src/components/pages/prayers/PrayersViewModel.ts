@@ -10,6 +10,7 @@ import { PrayersManager } from '../../../managers/prayers/PrayersManager';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
 import { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
 import { AppRoutes } from '../../app-routes';
+import { kiddushLevanahTitle } from '../../common/day-items';
 import { formatTimeRange } from '../../common/format';
 import { ListItemViewModel } from '../../common/ListItemViewModel';
 import { goToTarget, openPage, openText, type OpenTarget } from '../../common/open-target';
@@ -77,6 +78,7 @@ export class PrayersViewModel extends PaneViewModelBase implements ActiveAware {
             [arvitTitle, openText(PrayerNames.Arvit), arvit],
             [t('TfilatHaderechTitle'), openText(PrayerNames.TfilatHaDerech), undefined],
             [t('BedtimeShmaTitle'), openText(PrayerNames.BedtimeShma), undefined],
+            [kiddushLevanahTitle(this.settingsManager.get('nusach')), openText(PrayerNames.KiddushLevanah), undefined],
         ];
 
         if (dayBefore.jewishCalendar.isChanukah()) {
