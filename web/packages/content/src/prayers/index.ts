@@ -1,5 +1,6 @@
 export * from './cs';
 export * from './models';
+export * from './instructions';
 export * from './context';
 export * from './PrayersHelper';
 export * from './PrayerBase';

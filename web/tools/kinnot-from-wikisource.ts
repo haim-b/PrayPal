@@ -14,6 +14,7 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { markInstructions } from './instructions';
 import { fetchRendered, findSuspectWords, toSections, type Section } from './wikisource';
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -188,7 +189,7 @@ async function main(): Promise<void> {
     const kinnot = select(sections, set);
     const titleOf = (s: Section) => (set.numbered ? numberedTitle(s) : (TITLE_CORRECTIONS[s.title] ?? s.title));
     const text = kinnot.map((s) => `## ${titleOf(s)}\n${s.paragraphs.join('\n\n')}`).join('\n\n');
-    result[key] = text;
+    result[key] = markInstructions(text);
     if (set.title) {
       result[`${key}Title`] = set.title;
     }

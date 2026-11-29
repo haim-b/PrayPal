@@ -12,6 +12,7 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { markInstructions } from './instructions';
 import { fetchRendered, findSuspectWords, toSections } from './wikisource';
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,7 +46,7 @@ async function main(): Promise<void> {
         // A heading whose paragraphs are all under sub-headings (such as "פיוטים") is left out.
         const sections = toSections(html, { corrections: CORRECTIONS }).filter((section) => section.paragraphs.length > 0);
         const text = sections.map((s) => `## ${s.title}\n${s.paragraphs.join('\n\n')}`).join('\n\n');
-        result[key] = text;
+        result[key] = markInstructions(text);
 
         const suspects = findSuspectWords(text, KNOWN_CORRECT);
         suspectCount += suspects.length;

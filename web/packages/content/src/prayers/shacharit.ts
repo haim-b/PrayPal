@@ -5,6 +5,7 @@ import { cloneCalendar, legacyIsCholHamoed, legacyIsErevYomTov, legacyYomTovInde
 import { getMoedTitleKey } from '../day/day-rules';
 import { csFormat, DayOfWeek, NEW_LINE, substring } from './cs';
 import type { ContentContext } from './context';
+import { instruction } from './instructions';
 import { ParagraphModel, RunModel, SpanModel, SpecialControlModel, sectionedSpan } from './models';
 import { Parashot } from './parashot';
 import { SpansPrayerBase } from './PrayerBase';
@@ -62,7 +63,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
         const hashkama = new SpanModel(A.SederHashkamaTitle);
         hashkama.add(T.ModeAni);
 
-        hashkama.add(new ParagraphModel(null, new RunModel(A.MorningNetilatYadayimInstruction + ':' + NEW_LINE), new RunModel(T.NetilatYadayimBlessing)));
+        hashkama.add(new ParagraphModel(null, new RunModel(instruction(A.MorningNetilatYadayimInstruction + ':') + NEW_LINE), new RunModel(T.NetilatYadayimBlessing)));
         hashkama.add(new ParagraphModel(A.AsherYatzarTitle, T.AsherYatzar));
         hashkama.add(T.BirkatNeshama);
 
@@ -895,7 +896,7 @@ export class ShacharitAshkenaz extends ShacharitSfard {
         const hashkama = new SpanModel(A.SederHashkamaTitle);
         hashkama.add(T.ModeAni);
 
-        hashkama.add(new ParagraphModel(null, new RunModel(A.MorningNetilatYadayimInstruction + ':' + NEW_LINE), new RunModel(T.NetilatYadayimBlessing)));
+        hashkama.add(new ParagraphModel(null, new RunModel(instruction(A.MorningNetilatYadayimInstruction + ':') + NEW_LINE), new RunModel(T.NetilatYadayimBlessing)));
         hashkama.add(new ParagraphModel(A.AsherYatzarTitle, T.AsherYatzar));
         hashkama.add(T.BirkatNeshama);
 
@@ -1151,7 +1152,7 @@ export class ShacharitEdotHaMizrach extends ShacharitBase {
         // Sedder Hashkama
         const hashkama = new SpanModel(A.SederHashkamaTitle, E.GiluyDaat, T.ModeAni);
 
-        hashkama.add(new ParagraphModel(A.MorningNetilatYadayimInstruction + ':' + NEW_LINE + T.NetilatYadayimBlessing));
+        hashkama.add(new ParagraphModel(instruction(A.MorningNetilatYadayimInstruction + ':') + NEW_LINE + T.NetilatYadayimBlessing));
         hashkama.add(new ParagraphModel(A.AsherYatzarTitle, T.AsherYatzar));
         hashkama.add(new ParagraphModel(T.BirkatNeshama));
 
@@ -1519,7 +1520,7 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
         // Sedder Hashkama
         const hashkama = new SpanModel(A.SederHashkamaTitle, T.ModeAni);
 
-        hashkama.add(new ParagraphModel(A.MorningNetilatYadayimInstruction + ':' + NEW_LINE + T.NetilatYadayimBlessing));
+        hashkama.add(new ParagraphModel(instruction(A.MorningNetilatYadayimInstruction + ':') + NEW_LINE + T.NetilatYadayimBlessing));
         hashkama.add(new ParagraphModel(B.AdonHaOlaminMorning));
         hashkama.add(new ParagraphModel(A.AsherYatzarTitle, T.AsherYatzar));
         hashkama.add(new ParagraphModel(T.BirkatNeshama));

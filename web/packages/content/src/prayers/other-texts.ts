@@ -3,6 +3,7 @@ import { JewishCalendar } from 'kosher-zmanim';
 import { DayCritical, Nusach } from '@praypal/contracts';
 import BooksJson from '../texts/Books.json';
 import { csFormat } from './cs';
+import { instruction } from './instructions';
 import { ParagraphModel, RunModel } from './models';
 import { ParagraphsPrayerBase, SpansPrayerBase } from './PrayerBase';
 
@@ -235,9 +236,9 @@ export class HunnukahCandles extends SpansPrayerBase {
             lightingOrder += getCandleChar(candleIndex - i);
         }
 
-        const instruction = [new ParagraphModel(this.A.HannukahCandlesOrderInstruction), new ParagraphModel(null, new RunModel(lightingOrder))];
+        const candlesOrder = [new ParagraphModel(instruction(this.A.HannukahCandlesOrderInstruction)), new ParagraphModel(null, new RunModel(lightingOrder))];
 
-        this.addSpanParagraphs(this.A.HannukahCandlesOrderTitle, instruction);
+        this.addSpanParagraphs(this.A.HannukahCandlesOrderTitle, candlesOrder);
     }
 
     private addBlessing(candleIndex: number): void {

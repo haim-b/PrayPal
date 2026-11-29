@@ -12,6 +12,7 @@ import { NotificationException, Nusach } from '@praypal/contracts';
 import { createJewishCalendar } from '../day/calendar';
 import { DayJewishInfo } from '../day/DayJewishInfo';
 import { ContentContext, type ContentTexts, type PrayerEnvironment } from './context';
+import { withoutInstructionMarks } from './instructions';
 import { ParagraphModel, SpanModel, SpecialControlModel } from './models';
 import type { PrayerBase } from './PrayerBase';
 import { documentRegistry } from './registry';
@@ -113,7 +114,7 @@ function actualParagraph(p: ParagraphModel) {
         isLtr: p.isLtr,
         isTextStretched: p.isTextStretched,
         special: p instanceof SpecialControlModel ? p.special : null,
-        runs: p.content.map((r) => [normalize(r.text), r.isHighlighted, r.isBold]),
+        runs: p.content.map((r) => [normalize(withoutInstructionMarks(r.text)), r.isHighlighted, r.isBold]),
     };
 }
 
@@ -329,7 +330,9 @@ describe.skipIf(!hasGolden)('golden: resource texts match the C# resources', () 
         it(name, () => {
             const expected = readJson<Record<string, string>>(join(resourcesDir, `${name}.json`));
             const actual = readJson<Record<string, string>>(join(textsDir, `${name}.json`));
-            const norm = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, normalize(v)]));
+            // The texts here have their instructions marked (issue #29); the C# ones don't.
+            const norm = (o: Record<string, string>) =>
+                Object.fromEntries(Object.entries(o).map(([k, v]) => [k, normalize(withoutInstructionMarks(v))]));
             expect(norm(actual)).toEqual(norm(expected));
         });
     }

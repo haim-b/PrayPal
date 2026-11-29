@@ -250,6 +250,8 @@ export const readerRecipe = defineSlotRecipe({
         run: {
             '&[data-highlighted]': { color: 'accent.fg' },
             '&[data-bold]': { fontWeight: 'bold' },
+            // An instruction ("גברים אומרים:"), set apart as a printed siddur does: smaller, in the app's own font.
+            '&[data-instruction]': { fontFamily: 'body', fontSize: '0.85em', fontWeight: 'normal', color: 'fg.muted' },
         },
     },
     variants: {

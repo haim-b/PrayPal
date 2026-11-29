@@ -3,6 +3,8 @@ export interface Run {
     readonly text: string;
     readonly isHighlighted: boolean;
     readonly isBold: boolean;
+    /** An instruction ("גברים אומרים:"), not a text to say (issue #29). */
+    readonly isInstruction?: boolean;
 }
 
 /**

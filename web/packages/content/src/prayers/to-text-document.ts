@@ -1,4 +1,5 @@
 import type { Paragraph, Section, TextDocument } from '@praypal/contracts';
+import { instructionParts } from './instructions';
 import { ParagraphModel, SpanModel, SpecialControlModel } from './models';
 
 function orUndefined(value: string | null | undefined): string | undefined {
@@ -12,7 +13,14 @@ export function toParagraph(p: ParagraphModel): Paragraph {
         content:
             p instanceof SpecialControlModel
                 ? p.special
-                : p.content.map((r) => ({ text: r.text, isHighlighted: r.isHighlighted, isBold: r.isBold })),
+                : p.content.flatMap((r) =>
+                      instructionParts(r.text).map((part) => ({
+                          text: part.text,
+                          isHighlighted: r.isHighlighted,
+                          isBold: r.isBold,
+                          ...(part.isInstruction && { isInstruction: true }),
+                      })),
+                  ),
         isCollapsible: p.isCollapsible,
         isExpanded: p.isExpanded,
         isLtr: p.isLtr,

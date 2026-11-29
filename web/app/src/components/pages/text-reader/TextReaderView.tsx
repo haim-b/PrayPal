@@ -35,7 +35,10 @@ const HeadingButton = reader.withContext<HTMLButtonElement, HTMLChakraProps<'but
 const Item = reader.withContext<HTMLDivElement, HTMLChakraProps<'div'>>('div', 'item');
 const ParagraphTitle = reader.withContext<HTMLParagraphElement, HTMLChakraProps<'p'>>('p', 'title');
 const ParagraphSubtitle = reader.withContext<HTMLParagraphElement, HTMLChakraProps<'p'>>('p', 'subtitle');
-const Run = reader.withContext<HTMLSpanElement, HTMLChakraProps<'span'> & { 'data-highlighted'?: ''; 'data-bold'?: '' }>('span', 'run');
+const Run = reader.withContext<
+    HTMLSpanElement,
+    HTMLChakraProps<'span'> & { 'data-highlighted'?: ''; 'data-bold'?: ''; 'data-instruction'?: '' }
+>('span', 'run');
 
 /** Rows are measured as they appear; these are only the first guesses. */
 const ESTIMATED_HEADING_HEIGHT = 48;
@@ -267,7 +270,12 @@ const RowView = ({ row, onHeadingClick, isPanelOpen, onPanelOpenChange }: RowVie
 const ParagraphText = ({ paragraph, runs }: { paragraph: Paragraph; runs: readonly TextRun[] }) => (
     <PrayerText dir={paragraph.isLtr ? 'ltr' : undefined} align={paragraph.isTextStretched ? 'justify' : 'start'}>
         {runs.map((run, index) => (
-            <Run key={index} data-highlighted={run.isHighlighted ? '' : undefined} data-bold={run.isBold ? '' : undefined}>
+            <Run
+                key={index}
+                data-highlighted={run.isHighlighted ? '' : undefined}
+                data-bold={run.isBold ? '' : undefined}
+                data-instruction={run.isInstruction ? '' : undefined}
+            >
                 {run.text}
             </Run>
         ))}
