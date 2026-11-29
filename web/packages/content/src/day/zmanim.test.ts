@@ -64,10 +64,23 @@ describe('getDayInfo', () => {
 });
 
 describe('getUpcomingPrayers', () => {
-    it('lists the day in order before dawn', () => {
-        const prayers = getUpcomingPrayers(at(21, 3), JERUSALEM, TimeCalcMethod.Gra);
+    it('lists the day in order in the morning', () => {
+        const prayers = getUpcomingPrayers(at(21, 7), JERUSALEM, TimeCalcMethod.Gra);
         expect(prayers.map((p) => p.prayer)).toEqual([Prayer.Shacharit, Prayer.Mincha, Prayer.Arvit]);
         expect(prayers[0].endOfShma!.getTime()).toBeLessThan(prayers[0].end.getTime());
+    });
+
+    it("starts with last night's Arvit after midnight, until sunrise (issue #59)", () => {
+        const now = at(21, 1);
+        const prayers = getUpcomingPrayers(now, JERUSALEM, TimeCalcMethod.Gra);
+        expect(prayers.map((p) => p.prayer)).toEqual([Prayer.Arvit, Prayer.Shacharit, Prayer.Mincha]);
+        expect(prayers[0].start.getDate()).toBe(20);
+        expect(prayers[0].end.getTime()).toBe(prayers[1].start.getTime());
+        expect(getCurrentPrayer(now, JERUSALEM, TimeCalcMethod.Gra)?.prayer).toBe(Prayer.Arvit);
+
+        // After sunrise, it's Shacharit's time.
+        const morning = new Date(prayers[0].end.getTime() + 60_000);
+        expect(getCurrentPrayer(morning, JERUSALEM, TimeCalcMethod.Gra)?.prayer).toBe(Prayer.Shacharit);
     });
 
     it('starts with Arvit late at night and continues into tomorrow', () => {

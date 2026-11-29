@@ -162,7 +162,8 @@ export function getArvitInfo(date: Date, position: Geoposition, timeZoneId?: str
 
 /**
  * The prayers whose time hasn't ended yet, starting from `now`: up to three, continuing into tomorrow
- * when needed (`HebDateHelper.GetPrayersInfo` with relative prayers).
+ * when needed (`HebDateHelper.GetPrayersInfo` with relative prayers). After midnight, last night's Arvit comes first
+ * until sunrise (issue #59).
  */
 export function getUpcomingPrayers(
     now: Date,
@@ -171,6 +172,11 @@ export function getUpcomingPrayers(
     timeZoneId?: string,
 ): PrayerInfo[] {
     const prayers: PrayerInfo[] = [];
+
+    const lastNightsArvit = getArvitInfo(addDays(now, -1), position, timeZoneId);
+    if (lastNightsArvit && lastNightsArvit.end > now) {
+        prayers.push(lastNightsArvit);
+    }
 
     addUpcomingPrayers(now, now, position, method, timeZoneId, prayers);
     if (prayers.length < 3) {
@@ -205,7 +211,7 @@ function addUpcomingPrayers(
     }
 
     const arvit = getArvitInfo(date, position, timeZoneId);
-    if (arvit) {
+    if (arvit && arvit.end > now) {
         prayers.push(arvit);
     }
 }
