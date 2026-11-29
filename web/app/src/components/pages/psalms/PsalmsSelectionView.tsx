@@ -51,14 +51,14 @@ export const PsalmsSelectionView = observer(({ viewModel: vm }: PropsWithViewMod
                         open={vm.expandedPrayer === 'before'}
                         onOpenChange={() => vm.togglePrayer('before')}
                     >
-                        <PrayerText size="md">{vm.beforeReadingText}</PrayerText>
+                        <PrayerText size={vm.useLargeFont ? 'large' : 'regular'}>{vm.beforeReadingText}</PrayerText>
                     </CollapsiblePanel>
                     <CollapsiblePanel
                         title={t('AfterPsalmTitle')}
                         open={vm.expandedPrayer === 'after'}
                         onOpenChange={() => vm.togglePrayer('after')}
                     >
-                        <PrayerText size="md">{vm.afterReadingText}</PrayerText>
+                        <PrayerText size={vm.useLargeFont ? 'large' : 'regular'}>{vm.afterReadingText}</PrayerText>
                     </CollapsiblePanel>
                 </Stack>
             </Stack>

@@ -27,7 +27,7 @@ export const MeeinShaloshView = observer(({ viewModel: vm }: PropsWithViewModel<
                             <Spinner />
                         </Flex>
                     ) : vm.text ? (
-                        <PrayerText size="md" align="justify">
+                        <PrayerText size={vm.useLargeFont ? 'large' : 'regular'}>
                             {vm.text}
                         </PrayerText>
                     ) : (

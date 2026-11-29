@@ -57,6 +57,11 @@ export class MeeinShaloshViewModel extends PageViewModelBase implements ActiveAw
         return t('MeeinShaloshTitle');
     }
 
+    /** The blessing follows the large-font setting, as the reader does (issue #13). */
+    get useLargeFont(): boolean {
+        return this.settingsManager.get('useLargeFont');
+    }
+
     /** The blessing, or undefined until something is chosen. */
     @computed get text(): string | undefined {
         return this.ctx && this.format !== undefined ? buildMeeinShalosh(this.ctx, this.format, this.choices) : undefined;

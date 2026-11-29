@@ -48,7 +48,9 @@ export const prayerTextRecipe = defineRecipe({
         size: {
             /** The reader sets the size (regular or large font) on the whole text. */
             inherit: { fontSize: '1em' },
-            md: { fontSize: '1.125rem' },
+            /** Prayer text outside the reader, by the large-font setting as in the reader (issue #13). */
+            regular: { fontSize: '1.125rem' },
+            large: { fontSize: '1.375rem' },
         },
         align: {
             start: {},

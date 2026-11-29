@@ -88,6 +88,7 @@ describe('PsalmsSelectionViewModel', () => {
             {} as ZmanimManager,
             {} as PrayersManager,
             { trackEvent: vi.fn() } as unknown as TelemetryService,
+            fakeSettings(),
             routes,
             new SingleConcurrentInteractionManager(),
             new DummyLogger(),

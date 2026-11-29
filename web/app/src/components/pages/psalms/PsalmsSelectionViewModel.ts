@@ -19,6 +19,7 @@ import {
 } from '@praypal/content';
 import { t } from '../../../i18n';
 import { PrayersManager } from '../../../managers/prayers/PrayersManager';
+import { SettingsManager } from '../../../managers/settings/SettingsManager';
 import { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
 import { AppRoutes, textRouteParams } from '../../app-routes';
 import { PageViewModelBase } from '../../common/PageViewModelBase';
@@ -50,6 +51,7 @@ export class PsalmsSelectionViewModel extends PageViewModelBase implements Activ
         @inject(ZmanimManager) private readonly zmanimManager: ZmanimManager,
         @inject(PrayersManager) private readonly prayersManager: PrayersManager,
         @inject(TelemetryService) private readonly telemetry: TelemetryService,
+        @inject(SettingsManager) private readonly settingsManager: SettingsManager,
         @inject(RoutesManager) routesManager: RoutesManager,
         @inject(InteractionManager) interactionManager: InteractionManager,
         @inject(Logger) logger: Logger,
@@ -64,6 +66,11 @@ export class PsalmsSelectionViewModel extends PageViewModelBase implements Activ
 
     get title(): string {
         return t('TehillimTitle');
+    }
+
+    /** The before and after prayers follow the large-font setting, as the reader does (issue #13). */
+    get useLargeFont(): boolean {
+        return this.settingsManager.get('useLargeFont');
     }
 
     @action.bound selectWeekDay(index: number): void {
