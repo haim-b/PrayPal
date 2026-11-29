@@ -86,6 +86,7 @@ function loadTexts(): ContentTexts {
         },
         slichot: read('Slichot'),
         kinnot: read('Kinnot'),
+        eicha: read('Lamentations'),
     };
 }
 

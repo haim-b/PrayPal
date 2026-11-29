@@ -10,9 +10,9 @@ import { ArvitEdotHaMizrach } from './ArvitEdotHaMizrach';
 export class ArvitBaladi extends ArvitEdotHaMizrach {
     static readonly nusachs: readonly Nusach[] = [Nusach.Baladi];
 
-    /** Issue #38: Kinnot before Arvit, and once it's over (after Aleinu). */
+    /** Issue #38: Kinnot before Arvit, and once it's over (after Aleinu); Eicha after למי אבכה (#57). */
     protected kinnotSets(): ArvitKinnot {
-        return { beforeArvit: 'BaladiBeforeArvit', atEnd: 'BaladiNight' };
+        return { beforeArvit: 'BaladiBeforeArvit', atEnd: 'BaladiNight', eicha: { at: 'atEnd', afterFirstSection: true } };
     }
 
     protected get nusachTexts(): EdotHaMizrachPrayerTextProvider {

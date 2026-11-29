@@ -2,7 +2,7 @@ import { HebrewDateFormatter, JewishCalendar } from 'kosher-zmanim';
 import { DayCritical, NotificationException } from '@praypal/contracts';
 import { cloneCalendar, forwardOneDay, legacyYomTovIndex } from '../../day/calendar';
 import { csFormat } from '../cs';
-import { ParagraphModel, SpanModel } from '../models';
+import { ParagraphModel, SpanModel, sectionedSpan } from '../models';
 import { SpansPrayerBase } from '../PrayerBase';
 import { ShmoneEsreBase } from '../shmone-esre';
 
@@ -17,7 +17,14 @@ export interface ArvitKinnot {
     readonly afterKaddish?: string;
     /** After Aleinu. */
     readonly atEnd?: string;
+    /**
+     * Where Eicha is read (issue #57): before the set said at that point, or after the set's first section (למי
+     * אבכה).
+     */
+    readonly eicha?: { readonly at: EichaPoint; readonly afterFirstSection?: boolean };
 }
+
+type EichaPoint = 'afterAmida' | 'afterKaddish' | 'atEnd';
 
 export abstract class ArvitBase extends SpansPrayerBase {
     static readonly textName = 'Arvit';
@@ -63,18 +70,18 @@ export abstract class ArvitBase extends SpansPrayerBase {
             this.items.push(motzaeyShabbat);
         }
 
-        // קינות, after Eicha. Those said right after the Amida end with their own Kaddish, in place of this one.
-        if (!this.addKinnot(kinnot.afterAmida)) {
+        // Eicha and the Kinnot. Those said right after the Amida end with their own Kaddish, in place of this one.
+        if (!this.addNightKinnot(kinnot, 'afterAmida')) {
             this.addSpanParagraphs(this.A.KadishShalemTitle, this.H.getFullKadish(dayInfo));
         }
 
-        this.addKinnot(kinnot.afterKaddish);
+        this.addNightKinnot(kinnot, 'afterKaddish');
 
         this.addPsalm121();
 
         this.addEnding();
 
-        this.addKinnot(kinnot.atEnd);
+        this.addNightKinnot(kinnot, 'atEnd');
 
         if (dayInfo.yomTov === JewishCalendar.TISHA_BEAV) {
             throw new NotificationException(this.A.TishaBeavMessage);
@@ -90,6 +97,38 @@ export abstract class ArvitBase extends SpansPrayerBase {
                 }
             }
         }
+    }
+
+    /**
+     * The set of Kinnot said at `at`, with Eicha where the nusach reads it (issue #57): before the set, or after its
+     * first section (למי אבכה), which then is a span of its own under its own title, so Eicha still comes before the
+     * Kinnot. Returns whether the set was added.
+     */
+    private addNightKinnot(kinnot: ArvitKinnot, at: EichaPoint): boolean {
+        const set = kinnot[at];
+        const eicha = kinnot.eicha?.at === at && this.dayInfo.isTishaBeav ? this.H.getEicha() : undefined;
+        const text = set && this.ctx.kinnotText(set);
+        if (!eicha || !set || !text) {
+            return this.addKinnot(set);
+        }
+
+        const rest = kinnot.eicha?.afterFirstSection ? text.search(/\n## /) : -1;
+        if (rest === -1) {
+            this.items.push(eicha);
+            return this.addKinnot(set);
+        }
+
+        const [heading, ...body] = text.slice(0, rest).split('\n');
+        const opening = new SpanModel(heading.replace(/^## /, ''));
+        opening.add(
+            ...body
+                .join('\n')
+                .split(/\n\s*\n/)
+                .map((p) => p.trim())
+                .filter((p) => p),
+        );
+        this.items.push(opening, eicha, sectionedSpan(this.ctx.kinnotTitle(set), text.slice(rest + 1)));
+        return true;
     }
 
     private isYomHaazmaut(): boolean {

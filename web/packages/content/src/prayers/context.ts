@@ -42,6 +42,8 @@ export interface ContentTexts {
     readonly slichot?: TextResource;
     /** The Kinnot, loaded only on Tisha B'Av. Without them Arvit and Shacharit have no Kinnot. */
     readonly kinnot?: TextResource;
+    /** Megillat Eicha ("Chapter1"… with "&" between verses), loaded with the Kinnot. Without it Arvit has no Eicha. */
+    readonly eicha?: TextResource;
 }
 
 /** The app state and services a document can depend on. */
@@ -145,6 +147,12 @@ export class ContentContext {
             throw new Error(`Missing prayer text: ${key}`);
         }
         return value;
+    }
+
+    /** Megillat Eicha's chapters, each its verses (issue #57), or undefined when it wasn't loaded. */
+    get eichaChapters(): string[][] | undefined {
+        const eicha = this.texts.eicha;
+        return eicha && [1, 2, 3, 4, 5].map((n) => eicha[`Chapter${n}`].split('&').filter((verse) => verse !== ''));
     }
 
     /** `Psalms.ResourceManager.GetString(name)`: undefined when missing. */

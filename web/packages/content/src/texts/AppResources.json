@@ -135,6 +135,8 @@
   "NefilatAppayimTitle": "נפילת אפיים",
   "PsalmForTitleFormat": "תהילים ל{0}",
   "PsalmVerseTitleFormat": "פרק {0}",
+  "ChapterTitleFormat": "פרק {0}",
+  "EichaTitle": "מגילת איכה",
   "CannotLoadContentError": "<לא ניתן לטעון תוכן>",
   "IgerretHarambanTitle": "איגרת הרמב\"ן",
   "KuzariTitle": "ספר הכוזרי",

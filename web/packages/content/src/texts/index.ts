@@ -16,6 +16,8 @@ export const textResourceLoaders = {
     Slichot: (): TextModule => import('./Slichot.json'),
     /** The Kinnot for Tisha B'Av, from Wikisource (CC BY-SA; see `tools/kinnot-from-wikisource.ts`). */
     Kinnot: (): TextModule => import('./Kinnot.json'),
+    /** Megillat Eicha, from Sefaria (CC BY-SA; see `tools/eicha-from-sefaria.ts`). */
+    Lamentations: (): TextModule => import('./Lamentations.json'),
 } as const;
 
 export type TextResourceName = keyof typeof textResourceLoaders;

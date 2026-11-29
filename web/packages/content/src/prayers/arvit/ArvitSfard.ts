@@ -7,9 +7,9 @@ import { ArvitBase, ArvitKinnot } from './ArvitBase';
 export class ArvitSfard extends ArvitBase {
     static readonly nusachs: readonly Nusach[] = [Nusach.Sfard];
 
-    /** Issue #38: the Ashkenaz (Polin) Kinnot, which serve Sfard too; Ashkenaz inherits this. */
+    /** Issue #38: the Ashkenaz (Polin) Kinnot, which serve Sfard too, after Eicha (#57). Ashkenaz inherits this. */
     protected kinnotSets(): ArvitKinnot {
-        return { afterKaddish: 'AshkenazNight' };
+        return { afterKaddish: 'AshkenazNight', eicha: { at: 'afterKaddish' } };
     }
 
     protected addVersesBeforeArvit(): void {

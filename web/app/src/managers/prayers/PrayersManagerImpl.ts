@@ -11,14 +11,15 @@ import { SettingsManager } from '../settings/SettingsManager';
 import { ZmanimManager } from '../zmanim/ZmanimManager';
 import type { GeneratedText, PrayersManager } from './PrayersManager';
 
-type BaseTexts = Omit<ContentTexts, 'torah' | 'slichot' | 'kinnot'>;
+type BaseTexts = Omit<ContentTexts, 'torah' | 'slichot' | 'kinnot' | 'eicha'>;
+type TextResource = Readonly<Record<string, string>>;
 
 @injectable()
 export class PrayersManagerImpl implements PrayersManager {
     private baseTexts: Promise<BaseTexts> | undefined;
     private torahTexts: Promise<TorahTexts> | undefined;
     private slichotTexts: Promise<Readonly<Record<string, string>>> | undefined;
-    private kinnotTexts: Promise<Readonly<Record<string, string>>> | undefined;
+    private kinnotTexts: Promise<{ kinnot: TextResource; eicha: TextResource }> | undefined;
 
     constructor(
         @inject(TextResourcesService) private readonly textResources: TextResourcesService,
@@ -99,7 +100,7 @@ export class PrayersManagerImpl implements PrayersManager {
             logger: this.logger,
         };
 
-        return new ContentContext({ ...texts, torah, slichot, kinnot }, env);
+        return new ContentContext({ ...texts, torah, slichot, ...kinnot }, env);
     }
 
     /**
@@ -156,8 +157,15 @@ export class PrayersManagerImpl implements PrayersManager {
         return this.slichotTexts;
     }
 
-    private loadKinnot(): Promise<Readonly<Record<string, string>>> {
-        this.kinnotTexts ??= this.retryable(this.textResources.load('Kinnot'), () => (this.kinnotTexts = undefined));
+    /** The Kinnot, and Eicha, read with them (issue #57). */
+    private loadKinnot(): Promise<{ kinnot: TextResource; eicha: TextResource }> {
+        this.kinnotTexts ??= this.retryable(
+            Promise.all([this.textResources.load('Kinnot'), this.textResources.load('Lamentations')]).then(([kinnot, eicha]) => ({
+                kinnot,
+                eicha,
+            })),
+            () => (this.kinnotTexts = undefined),
+        );
         return this.kinnotTexts;
     }
 

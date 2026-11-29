@@ -23,6 +23,7 @@
     "slichot": "tsx tools/slichot-from-wikisource.ts",
     "kinnot": "tsx tools/kinnot-from-wikisource.ts",
     "kiddush-levanah": "tsx tools/kiddush-levanah-import.ts",
+    "eicha": "tsx tools/eicha-from-sefaria.ts",
     "golden": "dotnet run --project ../Tests/PrayPal.GoldenExporter -c Release -- packages/content/golden",
     "theme:types": "chakra typegen app/src/theme/system.ts",
     "postinstall": "npm run theme:types"

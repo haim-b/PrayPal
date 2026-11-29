@@ -162,6 +162,25 @@ export class PrayersHelper {
         return span;
     }
 
+    /**
+     * Megillat Eicha (issue #57), a paragraph for each chapter; the verse before the last, השיבנו, is said again at the
+     * end. Undefined when it wasn't loaded.
+     */
+    getEicha(): SpanModel | undefined {
+        const chapters = this.ctx.eichaChapters;
+        if (!chapters) {
+            return undefined;
+        }
+
+        const span = new SpanModel(this.A.EichaTitle);
+        chapters.forEach((verses, i) => {
+            const isLast = i === chapters.length - 1;
+            const text = [...verses, ...(isLast ? [verses[verses.length - 2]] : [])].join(' ');
+            span.add(new ParagraphModel(csFormat(this.A.ChapterTitleFormat, psalmFormatter.formatHebrewNumber(i + 1)), text));
+        });
+        return span;
+    }
+
     getHalfKadish(dayInfo: DayJewishInfo, includeTitle = true, isCollapsible = true, isExpanded = false): ParagraphModel {
         const p = createParagraphForStringFormat(
             this.T.HaziKadish,
