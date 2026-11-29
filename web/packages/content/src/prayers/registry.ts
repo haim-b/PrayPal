@@ -4,18 +4,12 @@
  */
 import { DayCritical, Nusach, type TextName } from '@praypal/contracts';
 import { ArvitAshkenaz, ArvitBaladi, ArvitEdotHaMizrach, ArvitSfard } from './arvit';
+import { BedtimeShmaAshkenazim, BedtimeShmaEdotHaMizrach } from './bedtime-shma';
+import { BirkatHamazonEdotHaMizrach, BirkatHamazonSfard } from './birkat-hamazon';
 import type { ContentContext } from './context';
+import { HannukahCandlesEdotHaMizrach, HunnukahCandles } from './hannukah-candles';
 import { MinchaAshkenaz, MinchaBaladi, MinchaEdotHaMizrach, MinchaSfard } from './mincha';
-import {
-    BedtimeShmaAshkenazim,
-    BedtimeShmaEdotHaMizrach,
-    BirkatHamazonEdotHaMizrach,
-    BirkatHamazonSfard,
-    HannukahCandlesEdotHaMizrach,
-    HunnukahCandles,
-    IggerretHaramban,
-    TfilatHaderech,
-} from './other-texts';
+import { IggerretHaramban, TfilatHaderech } from './other-texts';
 import type { PrayerBase } from './PrayerBase';
 import { PsalmsBook } from './psalms';
 import { ShacharitAshkenaz, ShacharitBaladi, ShacharitEdotHaMizrach, ShacharitSfard } from './shacharit';
