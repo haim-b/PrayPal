@@ -374,6 +374,7 @@ describe('SummaryViewModel', () => {
             const moving = createSummary();
             await showAt(moving, new Date(2026, 10, 29, 12));
             await vi.waitFor(() => expect(titles(moving)).toContain('תפילת הדרך'));
+            expect(moving.groups[0].items.find((item) => item.title === 'תפילת הדרך')!.subtitle).toBe('בנסיעה');
         } finally {
             vi.useRealTimers();
             travelling = false;

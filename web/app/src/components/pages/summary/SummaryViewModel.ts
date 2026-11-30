@@ -166,7 +166,12 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
 
         if (this.isTravelling) {
             items.push(
-                ListItemViewModel.action(t('TfilatHaderechTitle'), undefined, this.openCommand, openText(PrayerNames.TfilatHaDerech)),
+                ListItemViewModel.action(
+                    t('TfilatHaderechTitle'),
+                    t('TravellingSubtitle'),
+                    this.openCommand,
+                    openText(PrayerNames.TfilatHaDerech),
+                ),
             );
         }
 

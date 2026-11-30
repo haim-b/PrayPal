@@ -148,6 +148,8 @@ export const itemsListRecipe = defineSlotRecipe({
             compact: {
                 item: { borderBottomWidth: '0' },
                 row: { py: '1.5', gap: '2' },
+                // Room for a title and a subtitle, so rows without a time are as tall as the rest.
+                body: { minH: '2.75rem', display: 'flex', flexDirection: 'column', justifyContent: 'center' },
                 title: { textStyle: 'md' },
             },
         },
