@@ -9,10 +9,17 @@ import { createRoot } from 'react-dom/client';
 import { ChakraProvider, LocaleProvider } from '@chakra-ui/react';
 import { Provider as IocProvider } from 'inversify-react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { initSentry } from '@praypal/proxies';
+import { ErrorBoundary } from 'mvvm-lib-local';
 import { AppView } from './components/app/AppView';
 import { installRipple } from './components/common/ripple';
 import { createContainer } from './ioc-container';
+import { sentryDsn } from './telemetry';
 import { system } from './theme/system';
+
+if (sentryDsn) {
+    initSentry(sentryDsn, import.meta.env.VITE_APP_VERSION);
+}
 
 document.documentElement.lang = 'he';
 document.documentElement.dir = 'rtl';
@@ -27,7 +34,10 @@ createRoot(document.getElementById('root')!).render(
         <ChakraProvider value={system}>
             <LocaleProvider locale="he-IL">
                 <IocProvider container={container}>
-                    <RouterProvider router={router} />
+                    {/* Catches what the per-page boundaries don't (the app shell itself), and reports it. */}
+                    <ErrorBoundary>
+                        <RouterProvider router={router} />
+                    </ErrorBoundary>
                 </IocProvider>
             </LocaleProvider>
         </ChakraProvider>

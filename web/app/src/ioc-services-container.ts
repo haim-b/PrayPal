@@ -23,9 +23,7 @@ import {
     ScreenWakeLockProxy,
     SentryTelemetryProxy,
 } from '@praypal/proxies';
-
-/** Reporting goes to Sentry in release builds that have a DSN, and to the console otherwise. */
-const useSentry = import.meta.env.PROD && !!import.meta.env.VITE_SENTRY_DSN;
+import { sentryDsn } from './telemetry';
 
 export function registerServices(container: Container): void {
     function registerProxy<TService>(token: ServiceIdentifier<TService>, ProxyCtor: new () => TService): void {
@@ -43,5 +41,5 @@ export function registerServices(container: Container): void {
     registerProxy(TextResourcesService, BundledTextResourcesProxy);
     registerProxy(ExternalLinksService, BrowserExternalLinksProxy);
     registerProxy(ScreenWakeService, ScreenWakeLockProxy);
-    registerProxy<TelemetryService>(TelemetryService, useSentry ? SentryTelemetryProxy : ConsoleTelemetryProxy);
+    registerProxy<TelemetryService>(TelemetryService, sentryDsn ? SentryTelemetryProxy : ConsoleTelemetryProxy);
 }
