@@ -6,10 +6,7 @@ const config: CapacitorConfig = {
     appId: 'com.haim.praypal.next',
     appName: 'PrayPal Next',
     webDir: 'dist',
-    android: {
-        // Debug builds can be inspected from desktop Chrome (chrome://inspect).
-        webContentsDebuggingEnabled: true,
-    },
+    // Capacitor turns WebView debugging (chrome://inspect) on for debug builds and off for release.
 };
 
 export default config;
