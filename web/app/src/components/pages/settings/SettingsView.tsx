@@ -1,11 +1,25 @@
-import { Box, Button, createSlotRecipeContext, Field, Heading, NativeSelect, Separator, Stack, Switch, type HTMLChakraProps } from '@chakra-ui/react';
+import {
+    Box,
+    Button,
+    chakra,
+    createSlotRecipeContext,
+    Field,
+    Flex,
+    Heading,
+    NativeSelect,
+    Separator,
+    Stack,
+    Switch,
+    type HTMLChakraProps,
+} from '@chakra-ui/react';
 import { observer } from 'mobx-react-lite';
 import type { PropsWithViewModel } from 'mvvm-lib';
 import { bindCommand } from 'mvvm-mobx';
 import { t } from '../../../i18n';
 import { AppText } from '../../common/AppText';
 import { PageContent, ScrollArea } from '../../common/PageLayout';
-import { FeedbackIcon, SuccessIcon, WarningIcon } from '../../icons';
+import { CheckIcon, FeedbackIcon, SuccessIcon, WarningIcon } from '../../icons';
+import type { AccentName } from '../../../theme/accent-palettes';
 import type { SettingOption, SettingsViewModel } from './SettingsViewModel';
 
 const permissionRow = createSlotRecipeContext({ key: 'permissionRow' });
@@ -32,6 +46,7 @@ export const SettingsView = observer(({ viewModel: vm }: PropsWithViewModel<Sett
                     onChange={vm.setUseLargeFont}
                 />
                 <SelectSetting label={t('ThemeSettingLabel')} value={vm.theme} options={vm.themeOptions} onChange={vm.setTheme} />
+                <AccentSetting value={vm.accent} options={vm.accentOptions} onChange={vm.setAccent} />
 
                 {vm.showVeanenuSetting && (
                     <SwitchSetting label={t('ShowVeanenu')} checked={vm.showVeanenu} onChange={vm.setShowVeanenu} />
@@ -110,6 +125,48 @@ function SelectSetting<T>({ label, value, options, onChange }: SelectSettingProp
         </Field.Root>
     );
 }
+
+interface AccentSettingProps {
+    value: string;
+    options: SettingsViewModel['accentOptions'];
+    onChange: (value: AccentName) => void;
+}
+
+/** The accent colors as swatches (issue #10); the chosen one has a check. */
+const AccentSetting = ({ value, options, onChange }: AccentSettingProps) => (
+    <Field.Root>
+        <Field.Label id="accent-label">{t('AccentSettingLabel')}</Field.Label>
+        <Flex role="radiogroup" aria-labelledby="accent-label" wrap="wrap" gap="3">
+            {options.map((option) => (
+                <AccentSwatch
+                    key={option.value}
+                    role="radio"
+                    aria-checked={option.value === value}
+                    aria-label={option.title}
+                    title={option.title}
+                    style={{ backgroundColor: option.color, color: option.contrast }}
+                    onClick={() => onChange(option.value)}
+                >
+                    {option.value === value && <CheckIcon />}
+                </AccentSwatch>
+            ))}
+        </Flex>
+    </Field.Root>
+);
+
+const AccentSwatch = chakra('button', {
+    base: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        boxSize: '2.5rem',
+        borderRadius: 'full',
+        fontSize: '1.25rem',
+        cursor: 'pointer',
+        '&[aria-checked=true]': { outline: '2px solid', outlineColor: 'fg', outlineOffset: '2px' },
+        _focusVisible: { outline: '2px solid', outlineColor: 'accent.focusRing', outlineOffset: '2px' },
+    },
+});
 
 interface SwitchSettingProps {
     label: string;

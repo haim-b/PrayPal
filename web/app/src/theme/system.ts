@@ -16,6 +16,7 @@ import {
     tapFeedback,
     tefillinMirrorRecipe,
 } from './recipes';
+import { accentShades, DEFAULT_ACCENT } from './accent-palettes';
 
 /** The panel's top and bottom padding, kept inside the height the collapsible animates. */
 const panelSpacer = { content: '""', display: 'block', h: '2' } as const;
@@ -58,19 +59,8 @@ const config = defineConfig({
     theme: {
         tokens: {
             colors: {
-                accent: {
-                    50: { value: '#E3F2FD' },
-                    100: { value: '#BBDEFB' },
-                    200: { value: '#90CAF9' },
-                    300: { value: '#64B5F6' },
-                    400: { value: '#42A5F5' },
-                    500: { value: '#2196F3' },
-                    600: { value: '#1E88E5' },
-                    700: { value: '#1976D2' },
-                    800: { value: '#1565C0' },
-                    900: { value: '#0D47A1' },
-                    950: { value: '#082C66' },
-                },
+                // The default accent; the user's choice replaces its variables (issue #10, `useAccentColor`).
+                accent: Object.fromEntries(Object.entries(accentShades(DEFAULT_ACCENT)).map(([shade, value]) => [shade, { value }])),
             },
             fonts: {
                 heading: { value: "'Assistant', system-ui, sans-serif" },

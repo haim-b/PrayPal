@@ -19,6 +19,7 @@ import type { AppSettings, SettingName } from '../../../managers/settings/app-se
 import { SettingsChangedEventPayload } from '../../../managers/settings/settings-events';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
 import { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
+import { ACCENT_NAMES, ACCENT_PALETTES, accentContrast, type AccentName } from '../../../theme/accent-palettes';
 
 /** Reports become issues in the app's repository (it is public, so any GitHub user can open one). */
 const REPORT_ISSUE_URL = 'https://github.com/haim-b/PrayPal/issues/new';
@@ -46,6 +47,7 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
     @observable timeCalcMethod: TimeCalcMethod;
     @observable useLargeFont: boolean;
     @observable theme: Theme;
+    @observable accent: string;
     @observable showVeanenu: boolean;
     @observable isInChul: boolean;
     /** The rain prayer setting is offered only in its season. */
@@ -71,6 +73,14 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
         { value: Theme.Light, title: t('ThemeNameLight') },
         { value: Theme.Dark, title: t('ThemeNameDark') },
     ];
+    /** The accent colors (issue #10), each with its color for the swatch. */
+    readonly accentOptions: readonly (SettingOption<AccentName> & { readonly color: string; readonly contrast: string })[] =
+        ACCENT_NAMES.map((name) => ({
+            value: name,
+            title: t('Accent' + name[0].toUpperCase() + name.slice(1)),
+            color: ACCENT_PALETTES[name][5],
+            contrast: accentContrast(name),
+        }));
 
     readonly requestPermissionsCommand: RelayCommand;
     /** Opens a new GitHub issue in the app's repository, with the details the report needs filled in. */
@@ -91,6 +101,7 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
         this.timeCalcMethod = settingsManager.get('timeCalcMethod');
         this.useLargeFont = settingsManager.get('useLargeFont');
         this.theme = settingsManager.get('theme');
+        this.accent = settingsManager.get('accent');
         this.showVeanenu = settingsManager.get('showVeanenu');
         this.isInChul = !settingsManager.get('isInIsrael');
 
@@ -144,6 +155,11 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
     @action.bound setTheme(value: Theme): void {
         this.theme = value;
         this.save('theme', value);
+    }
+
+    @action.bound setAccent(value: AccentName): void {
+        this.accent = value;
+        this.save('accent', value);
     }
 
     @action.bound setShowVeanenu(value: boolean): void {

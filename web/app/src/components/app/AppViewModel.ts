@@ -21,6 +21,7 @@ import { SettingsManager } from '../../managers/settings/SettingsManager';
 export class AppViewModel extends PaneViewModelBase {
     @observable isInitialized = false;
     @observable theme: Theme = Theme.FromOS;
+    @observable accent = '';
 
     constructor(
         @inject(SettingsManager) private readonly settingsManager: SettingsManager,
@@ -33,8 +34,8 @@ export class AppViewModel extends PaneViewModelBase {
         makeObservable(this);
 
         subscribe(eventBus, SettingsChangedEventPayload, ({ settingName }) => {
-            if (settingName === 'theme') {
-                this.readTheme();
+            if (settingName === 'theme' || settingName === 'accent') {
+                this.readAppearance();
             }
         });
 
@@ -63,13 +64,14 @@ export class AppViewModel extends PaneViewModelBase {
             }
 
             runInAction(() => {
-                this.readTheme();
+                this.readAppearance();
                 this.isInitialized = true;
             });
         });
     }
 
-    @action private readTheme(): void {
+    @action private readAppearance(): void {
         this.theme = this.settingsManager.get('theme');
+        this.accent = this.settingsManager.get('accent');
     }
 }

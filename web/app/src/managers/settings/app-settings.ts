@@ -7,6 +7,8 @@ export interface AppSettings {
     isInIsrael: boolean;
     useLocation: boolean;
     theme: Theme;
+    /** The accent color's name in `ACCENT_PALETTES` (issue #10). */
+    accent: string;
     useLargeFont: boolean;
     showVeanenu: boolean;
     timeCalcMethod: TimeCalcMethod;
@@ -20,6 +22,7 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
     isInIsrael: true,
     useLocation: false,
     theme: Theme.FromOS,
+    accent: 'blue',
     useLargeFont: false,
     showVeanenu: false,
     timeCalcMethod: TimeCalcMethod.Gra,
@@ -32,6 +35,7 @@ export const SETTING_KEYS: Readonly<Record<SettingName, string>> = {
     isInIsrael: 'IsInIsrael',
     useLocation: 'UseLocation',
     theme: 'Theme',
+    accent: 'AccentColor',
     useLargeFont: 'UseLargeFont',
     showVeanenu: 'ShowVeanenu',
     timeCalcMethod: 'TimeCalcMethod',

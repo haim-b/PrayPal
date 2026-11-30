@@ -7,6 +7,7 @@ import {
     LuBookOpen,
     LuCalendarDays,
     LuCamera,
+    LuCheck,
     LuChevronLeft,
     LuChevronRight,
     LuCircleCheck,
@@ -44,6 +45,7 @@ export const ArrowBackIcon = fromLucide(LuArrowRight, 'ArrowBackIcon');
 export const BooksIcon = fromLucide(LuLibrary, 'BooksIcon');
 export const CalendarIcon = fromLucide(LuCalendarDays, 'CalendarIcon');
 export const CameraIcon = fromLucide(LuCamera, 'CameraIcon');
+export const CheckIcon = fromLucide(LuCheck, 'CheckIcon');
 export const ChevronLeftIcon = fromLucide(LuChevronLeft, 'ChevronLeftIcon');
 export const ChevronRightIcon = fromLucide(LuChevronRight, 'ChevronRightIcon');
 export const CloseIcon = fromLucide(LuX, 'CloseIcon');

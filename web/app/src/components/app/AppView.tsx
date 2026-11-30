@@ -2,6 +2,7 @@ import { Flex, Spinner } from '@chakra-ui/react';
 import { useInjection } from 'inversify-react';
 import { observer } from 'mobx-react-lite';
 import { ToastInteractionHandler, ViewModelInteractions, type ToastIcons } from 'mvvm-lib-local';
+import { useAccentColor } from '../../theme/useAccentColor';
 import { useColorMode } from '../../theme/useColorMode';
 import { getIconFromSource } from '../getIconFromSource';
 import { CloseIcon } from '../icons';
@@ -14,6 +15,7 @@ const TOAST_ICONS: ToastIcons = { close: CloseIcon, fromSource: getIconFromSourc
 export const AppView = observer(() => {
     const vm = useInjection<AppViewModel>(AppViewModel);
     useColorMode(vm.forcedColorMode);
+    useAccentColor(vm.accent);
 
     return (
         <>
