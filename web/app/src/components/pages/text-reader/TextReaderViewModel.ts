@@ -12,11 +12,13 @@ import {
     type RouteParams,
     type RouteParamsAware,
 } from 'mvvm-lib-local';
-import { BookNames, isTextContent, ScreenWakeService, type Paragraph, type SpecialContentKind, type TextDocument } from '@praypal/contracts';
+import { BookNames, isTextContent, PrayerNames, ScreenWakeService, type Paragraph, type SpecialContentKind, type TextDocument } from '@praypal/contracts';
 import { t } from '../../../i18n';
 import { PrayersManager } from '../../../managers/prayers/PrayersManager';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
+import { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
 import { PageViewModelBase } from '../../common/PageViewModelBase';
+import { SHMA_REMINDER_REFRESH_MS, ShmaReminder } from '../../common/ShmaReminder';
 import { CompassViewModel } from '../prayer-direction/CompassViewModel';
 import { TefillinMirrorViewModel } from './TefillinMirrorViewModel';
 
@@ -79,8 +81,11 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
     /** The paragraph to scroll to when the text is shown (`StartFromParagraphIndex`). */
     startAtParagraph: number | undefined;
     readonly useLargeFont: boolean;
+    /** In Shacharit, the warning that the time for Shma is about to end (issue #63). */
+    readonly shmaReminder = new ShmaReminder();
 
     private generated = false;
+    private shmaTimer: ReturnType<typeof setInterval> | undefined;
 
     constructor(
         @inject(PrayersManager) private readonly prayersManager: PrayersManager,
@@ -89,6 +94,7 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
         @inject(factory(CompassViewModel)) compassFactory: () => CompassViewModel,
         @inject(NotificationsInteractionManager) private readonly notifications: InteractionManager,
         @inject(ScreenWakeService) private readonly screenWake: ScreenWakeService,
+        @inject(ZmanimManager) private readonly zmanimManager: ZmanimManager,
         @inject(RoutesManager) routesManager: RoutesManager,
         @inject(InteractionManager) interactionManager: InteractionManager,
         @inject(Logger) logger: Logger,
@@ -103,9 +109,41 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
             () => {
                 void this.screenWake.keepOn();
                 void this.generate();
+                this.startShmaReminder();
             },
-            () => void this.screenWake.allowSleep(),
+            () => {
+                void this.screenWake.allowSleep();
+                this.stopShmaReminder();
+            },
         );
+    }
+
+    /** Checks the time for Shma every minute while the reader is shown (only Shacharit asks). */
+    private startShmaReminder(): void {
+        if (this.shmaTimer) {
+            return;
+        }
+        void this.checkShmaTime();
+        this.shmaTimer = setInterval(() => void this.checkShmaTime(), SHMA_REMINDER_REFRESH_MS);
+    }
+
+    private stopShmaReminder(): void {
+        clearInterval(this.shmaTimer);
+        this.shmaTimer = undefined;
+    }
+
+    private async checkShmaTime(): Promise<void> {
+        // Read here, not on activation: the reader can be activated before it is told which text it shows.
+        if (this.textName !== PrayerNames.Shacharit) {
+            this.shmaReminder.update(undefined, new Date());
+            return;
+        }
+        try {
+            const now = new Date();
+            this.shmaReminder.update((await this.zmanimManager.getShacharitInfo(now))?.endOfShma, now);
+        } catch (error) {
+            this.logger.error('Failed to check the time for Shma.', error instanceof Error ? error : undefined);
+        }
     }
 
     @computed get title(): string {
@@ -183,6 +221,9 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
                 runInAction(() => (this.isLoading = false));
             }
         });
+
+        // The text is known by now (see `checkShmaTime`).
+        void this.checkShmaTime();
     }
 
     private toReaderSections(document: TextDocument): ReaderSection[] {

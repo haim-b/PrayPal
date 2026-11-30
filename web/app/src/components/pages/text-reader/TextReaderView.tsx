@@ -230,6 +230,15 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
                         );
                     })}
                 </Box>
+
+                {/* In Shacharit, near the end of the time for Shma: pinned to the bottom while the text scrolls (issue #63). */}
+                {vm.shmaReminder.notice && (
+                    <Box position="sticky" bottom="4" pt="4" zIndex="2">
+                        <Notice status="warning" onDismiss={() => vm.shmaReminder.dismiss()}>
+                            {vm.shmaReminder.notice}
+                        </Notice>
+                    </Box>
+                )}
             </ReaderRoot>
 
             <JumpList

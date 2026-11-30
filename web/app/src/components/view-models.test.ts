@@ -27,7 +27,8 @@ import { CalendarViewModel } from './pages/calendar/CalendarViewModel';
 import { CompassViewModel } from './pages/prayer-direction/CompassViewModel';
 import { PrayerDirectionViewModel } from './pages/prayer-direction/PrayerDirectionViewModel';
 import { PsalmsSelectionViewModel } from './pages/psalms/PsalmsSelectionViewModel';
-import { getShmaMinutesLeft, SummaryViewModel } from './pages/summary/SummaryViewModel';
+import { getShmaMinutesLeft } from './common/ShmaReminder';
+import { SummaryViewModel } from './pages/summary/SummaryViewModel';
 import { PULL_THRESHOLD, pullOffset } from './common/PullToRefresh';
 import { TextReaderViewModel } from './pages/text-reader/TextReaderViewModel';
 import { UnitsViewModel } from './pages/units/UnitsViewModel';
@@ -461,7 +462,9 @@ describe('pull to refresh', () => {
 });
 
 describe('TextReaderViewModel', () => {
-    it('keeps the screen on only while a text is shown', async () => {
+    const END_OF_SHMA = new Date(2026, 10, 29, 9, 0);
+
+    function createReader(textName: string) {
         const screenWake: ScreenWakeService = { isSupported: true, keepOn: vi.fn(async () => {}), allowSleep: vi.fn(async () => {}) };
         const prayers: PrayersManager = {
             hasText: () => true,
@@ -470,6 +473,14 @@ describe('TextReaderViewModel', () => {
                 throw new Error('unused');
             },
         };
+        const zmanim = {
+            getShacharitInfo: vi.fn(async () => ({
+                prayer: Prayer.Shacharit,
+                start: new Date(2026, 10, 29, 6, 0),
+                end: new Date(2026, 10, 29, 10, 0),
+                endOfShma: END_OF_SHMA,
+            })),
+        } as unknown as ZmanimManager;
         const reader = new TextReaderViewModel(
             prayers,
             fakeSettings(),
@@ -477,11 +488,17 @@ describe('TextReaderViewModel', () => {
             () => ({}) as CompassViewModel,
             new SingleConcurrentInteractionManager(),
             screenWake,
+            zmanim,
             routes,
             new SingleConcurrentInteractionManager(),
             new DummyLogger(),
         );
-        reader.setRouteParams({ textName: 'Shacharit' });
+        reader.setRouteParams({ textName });
+        return { reader, screenWake, zmanim };
+    }
+
+    it('keeps the screen on only while a text is shown', async () => {
+        const { reader, screenWake } = createReader('Shacharit');
         expect(screenWake.keepOn).not.toHaveBeenCalled();
 
         runInAction(() => (reader.isActive = true));
@@ -490,6 +507,60 @@ describe('TextReaderViewModel', () => {
 
         runInAction(() => (reader.isActive = false));
         expect(screenWake.allowSleep).toHaveBeenCalledTimes(1);
+    });
+
+    it('warns in Shacharit that the time for Shma is about to end, until dismissed (issue #63)', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        try {
+            vi.setSystemTime(new Date(2026, 10, 29, 8, 30));
+            const { reader } = createReader('Shacharit');
+            runInAction(() => (reader.isActive = true));
+            await vi.waitFor(() => expect(reader.shmaReminder.notice).toBeUndefined());
+
+            // Checked again every minute.
+            vi.setSystemTime(new Date(2026, 10, 29, 8, 50));
+            await vi.advanceTimersByTimeAsync(60 * 1000);
+            expect(reader.shmaReminder.notice).toContain('10');
+
+            reader.shmaReminder.dismiss();
+            await vi.advanceTimersByTimeAsync(60 * 1000);
+            expect(reader.shmaReminder.notice).toBeUndefined();
+
+            runInAction(() => (reader.isActive = false));
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('warns at once even when told which text it shows only after it is shown', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        try {
+            vi.setSystemTime(new Date(2026, 10, 29, 8, 50));
+            const { reader } = createReader('');
+            runInAction(() => (reader.isActive = true));
+            reader.setRouteParams({ textName: 'Shacharit' });
+
+            await vi.waitFor(() => expect(reader.shmaReminder.notice).toContain('10'));
+            runInAction(() => (reader.isActive = false));
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("doesn't check the time for Shma in other texts", async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        try {
+            vi.setSystemTime(new Date(2026, 10, 29, 8, 50));
+            const { reader, zmanim } = createReader('Mincha');
+            runInAction(() => (reader.isActive = true));
+            await vi.advanceTimersByTimeAsync(60 * 1000);
+
+            expect(zmanim.getShacharitInfo).not.toHaveBeenCalled();
+            expect(reader.shmaReminder.notice).toBeUndefined();
+            runInAction(() => (reader.isActive = false));
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
 
