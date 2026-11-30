@@ -18,27 +18,5 @@ export const PrayersView = observer(({ viewModel: vm }: PropsWithViewModel<Praye
                 <ItemsListView items={vm.items} />
             </ListContent>
         </ScrollArea>
-
-        {/* The tip about jumping through a text by its headings. */}
-        <Collapsible.Root
-            variant="banner"
-            open={vm.showHeadersInstruction}
-            onOpenChange={() => void vm.toggleHeadersInstructionCommand.execute()}
-        >
-            <Collapsible.Trigger>
-                <Flex as="span" align="center" gap="2">
-                    <InfoOutlineIcon flexShrink={0} />
-                    {t('ClickDocHeaderInstruction')}
-                </Flex>
-                <Collapsible.Indicator aria-hidden>▲</Collapsible.Indicator>
-            </Collapsible.Trigger>
-            <Collapsible.Content>
-                {/* A picture of a text's heading, as the Xamarin app showed. */}
-                <HeadingPreview aria-hidden>
-                    <HeadingPreviewTitle>{t('ShacharitTitle')}</HeadingPreviewTitle>
-                    <JumpListIcon />
-                </HeadingPreview>
-            </Collapsible.Content>
-        </Collapsible.Root>
     </Flex>
 ));
