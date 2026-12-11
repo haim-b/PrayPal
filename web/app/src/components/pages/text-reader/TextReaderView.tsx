@@ -25,6 +25,7 @@ import { AppText, PrayerText } from '../../common/AppText';
 import { CollapsiblePanel } from '../../common/CollapsiblePanel';
 import { Notice } from '../../common/Notice';
 import { PageLayout } from '../../common/PageLayout';
+import { useBackHandler } from '../../common/useBackHandler';
 import { CompassIcon, JumpListIcon } from '../../icons';
 import type { CompassViewModel } from '../prayer-direction/CompassViewModel';
 import { findActiveHeading, toReaderRows, type ReaderRow } from './reader-rows';
@@ -66,6 +67,9 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
     const [isPrayerDirectionOpen, setPrayerDirectionOpen] = useState(false);
     const hasJumpList = vm.jumpTargets.length > 0;
     const openJumpList = hasJumpList ? () => setJumpListOpen(true) : undefined;
+    // The system back closes the jump list or the prayer direction, and leaves the prayer only when neither is open.
+    useBackHandler(isJumpListOpen, () => setJumpListOpen(false));
+    useBackHandler(isPrayerDirectionOpen, () => setPrayerDirectionOpen(false));
 
     const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
     const listRef = useRef<HTMLDivElement>(null);
