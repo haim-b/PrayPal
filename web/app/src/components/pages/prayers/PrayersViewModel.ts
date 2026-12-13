@@ -4,7 +4,7 @@ import { action, makeObservable, observable, runInAction } from 'mobx';
 import { handleActiveAwareWithCallback, type ActiveAware } from 'mvvm-lib';
 import { InteractionManager, RelayCommand } from 'mvvm-mobx';
 import { PaneViewModelBase, RoutesManager } from 'mvvm-lib-local';
-import { DayCritical, Nusach, PrayerNames, TelemetryService, type PrayerInfo } from '@praypal/contracts';
+import { Nusach, PrayerNames, TelemetryService, type PrayerInfo } from '@praypal/contracts';
 import { t } from '../../../i18n';
 import { PrayersManager } from '../../../managers/prayers/PrayersManager';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
@@ -61,12 +61,12 @@ export class PrayersViewModel extends PaneViewModelBase implements ActiveAware {
     }
 
     private async buildItems(): Promise<void> {
-        const [shacharit, mincha, arvit, dayBefore] = await Promise.all([
+        const [shacharit, mincha, arvit, chanukahNights] = await Promise.all([
             this.zmanimManager.getShacharitInfo(),
             this.zmanimManager.getMinchaInfo(),
             // The Xamarin app showed Mincha's time for Arvit too.
             this.zmanimManager.getArvitInfo(),
-            this.zmanimManager.getDayInfo(DayCritical.PrevDay),
+            this.zmanimManager.getChanukahNights(),
         ]);
         const arvitTitle = this.settingsManager.get('nusach') === Nusach.Ashkenaz ? t('MaarivTitle') : t('ArvitTitle');
 
@@ -81,7 +81,8 @@ export class PrayersViewModel extends PaneViewModelBase implements ActiveAware {
             [kiddushLevanahTitle(this.settingsManager.get('nusach')), openText(PrayerNames.KiddushLevanah), undefined],
         ];
 
-        if (dayBefore.jewishCalendar.isChanukah()) {
+        // From midday before the first night until midday after the last (the candles may be for last night or tonight).
+        if (chanukahNights.length) {
             rows.push([t('HadlakatNerotHannukahTitle'), openText(PrayerNames.HannukahCandles), undefined]);
         }
 

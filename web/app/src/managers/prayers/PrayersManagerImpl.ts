@@ -2,14 +2,23 @@ import { inject, injectable } from 'inversify';
 import { Logger } from 'logger-interface';
 import {
     CameraService,
+    DayCritical,
     LocationService,
     NotificationException,
     TextResourcesService,
 } from '@praypal/contracts';
-import { ContentContext, findDocument, type ContentTexts, type PrayerEnvironment, type TorahTexts } from '@praypal/content';
+import {
+    ContentContext,
+    findDocument,
+    type ContentTexts,
+    type DayJewishInfo,
+    type DocumentEntry,
+    type PrayerEnvironment,
+    type TorahTexts,
+} from '@praypal/content';
 import { SettingsManager } from '../settings/SettingsManager';
 import { ZmanimManager } from '../zmanim/ZmanimManager';
-import type { GeneratedText, PrayersManager } from './PrayersManager';
+import type { DayQuestion, GeneratedText, PrayersManager } from './PrayersManager';
 
 type BaseTexts = Omit<ContentTexts, 'torah' | 'slichot' | 'kinnot' | 'eicha'>;
 type TextResource = Readonly<Record<string, string>>;
@@ -34,7 +43,7 @@ export class PrayersManagerImpl implements PrayersManager {
         return findDocument(textName, this.settingsManager.get('nusach')) !== undefined;
     }
 
-    async generate(textName: string, parameter?: string): Promise<GeneratedText> {
+    async generate(textName: string, parameter?: string, day?: DayJewishInfo): Promise<GeneratedText> {
         const nusach = this.settingsManager.get('nusach');
         const entry = findDocument(textName, nusach);
 
@@ -42,7 +51,40 @@ export class PrayersManagerImpl implements PrayersManager {
             throw new Error(`There is no text '${textName}' for nusach ${nusach}.`);
         }
 
-        const dayInfo = await this.zmanimManager.getDayInfo(entry.dayCritical);
+        if (day) {
+            return this.build(entry, textName, parameter, day);
+        }
+
+        const question = await this.getDayQuestion(entry.dayCritical);
+
+        if (!question) {
+            return this.build(entry, textName, parameter, await this.zmanimManager.getDayInfo(entry.dayCritical));
+        }
+
+        // Ask only when the answer changes the text, such as on the evening before Rosh Chodesh.
+        const later = await this.build(entry, textName, parameter, question.days[1]);
+        const earlier = await this.build(entry, textName, parameter, question.days[0]);
+
+        return JSON.stringify(earlier.document) === JSON.stringify(later.document) ? later : { ...later, dayQuestion: question };
+    }
+
+    /** The two days the text may be for, when the time alone doesn't tell (`DayCritical.MealStart` and `Candles`). */
+    private async getDayQuestion(dayCritical: DayCritical): Promise<DayQuestion | undefined> {
+        switch (dayCritical) {
+            case DayCritical.MealStart: {
+                const days = await this.zmanimManager.getMealDays();
+                return days && { kind: 'mealStart', days: [days.earlier, days.later] };
+            }
+            case DayCritical.Candles: {
+                const nights = await this.zmanimManager.getChanukahNights();
+                return nights.length === 2 ? { kind: 'chanukahNight', days: [nights[0], nights[1]] } : undefined;
+            }
+            default:
+                return undefined;
+        }
+    }
+
+    private async build(entry: DocumentEntry, textName: string, parameter: string | undefined, dayInfo: DayJewishInfo): Promise<GeneratedText> {
         // The Kinnot are long, so they load only on the day they're said.
         const ctx = await this.createContext(entry.needsTorah, dayInfo.isTishaBeav);
         const document = entry.create(ctx, parameter);
@@ -69,7 +111,7 @@ export class PrayersManagerImpl implements PrayersManager {
             await this.settingsManager.set('showVeanenu', false);
         }
 
-        return { document: document.toTextDocument(), warning, failed };
+        return { document: document.toTextDocument(), warning, failed, day: dayInfo };
     }
 
     async getContentContext(): Promise<ContentContext> {

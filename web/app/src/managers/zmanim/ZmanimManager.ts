@@ -1,5 +1,5 @@
 import type { DayCritical, Geoposition, PrayerInfo } from '@praypal/contracts';
-import type { DayJewishInfo, KiddushLevanahTime } from '@praypal/content';
+import type { DayChoice, DayJewishInfo, KiddushLevanahTime } from '@praypal/content';
 
 /**
  * Jewish day and prayer times for the user's location and settings (`TimeService.cs`).
@@ -9,6 +9,10 @@ export interface ZmanimManager {
     /** The device position, or Jerusalem. */
     getPosition(): Promise<{ position: Geoposition; isDeviceLocation: boolean }>;
     getDayInfo(dayCritical?: DayCritical, now?: Date): Promise<DayJewishInfo>;
+    /** From sunset until dawn, the two days a meal may belong to; otherwise undefined. */
+    getMealDays(now?: Date): Promise<DayChoice | undefined>;
+    /** The Chanukah nights whose candles may be lit now, earlier first; empty outside Chanukah. */
+    getChanukahNights(now?: Date): Promise<DayJewishInfo[]>;
     getShacharitInfo(date?: Date): Promise<PrayerInfo | undefined>;
     getMinchaInfo(date?: Date): Promise<PrayerInfo | undefined>;
     getArvitInfo(date?: Date): Promise<PrayerInfo | undefined>;

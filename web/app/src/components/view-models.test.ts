@@ -315,6 +315,8 @@ describe('SummaryViewModel', () => {
         getPosition: async () => ({ position: { latitude: 31.78, longitude: 35.22 }, isDeviceLocation: true }),
         getDayInfo: async (_critical, now) =>
             ({ jewishCalendar: createJewishCalendar(now ?? new Date(), true) }) as DayJewishInfo,
+        getMealDays: async () => undefined,
+        getChanukahNights: async () => [],
         getShacharitInfo: async () => ({
             prayer: Prayer.Shacharit,
             start: new Date(2026, 10, 29, 6, 0),
@@ -465,15 +467,18 @@ describe('pull to refresh', () => {
 describe('TextReaderViewModel', () => {
     const END_OF_SHMA = new Date(2026, 10, 29, 9, 0);
 
-    function createReader(textName: string) {
+    function createReader(textName: string, generate?: PrayersManager['generate']) {
         const screenWake: ScreenWakeService = { isSupported: true, keepOn: vi.fn(async () => {}), allowSleep: vi.fn(async () => {}) };
         const prayers: PrayersManager = {
             hasText: () => true,
-            generate: async () => ({ document: { title: 'שחרית', hasGroups: false, sections: [] }, failed: false }),
+            generate:
+                generate ??
+                (async () => ({ document: { title: 'שחרית', hasGroups: false, sections: [] }, failed: false, day: {} as DayJewishInfo })),
             getContentContext: async () => {
                 throw new Error('unused');
             },
         };
+        const interactionManager = new SingleConcurrentInteractionManager();
         const zmanim = {
             getShacharitInfo: vi.fn(async () => ({
                 prayer: Prayer.Shacharit,
@@ -491,12 +496,77 @@ describe('TextReaderViewModel', () => {
             screenWake,
             zmanim,
             routes,
-            new SingleConcurrentInteractionManager(),
+            interactionManager,
             new DummyLogger(),
         );
         reader.setRouteParams({ textName });
-        return { reader, screenWake, zmanim };
+        return { reader, screenWake, zmanim, interactionManager };
     }
+
+    describe('around the change of day', () => {
+        const SHVAT = 11;
+        /** The Jewish day `jewishDay` of Shvat 5787 (which falls in early 2027). */
+        const shvat = (jewishDay: number) => {
+            for (let d = 1; ; d++) {
+                const jc = createJewishCalendar(new Date(2027, 0, d, 12), true);
+                if (jc.getJewishMonth() === SHVAT && jc.getJewishDayOfMonth() === jewishDay) {
+                    return { jewishCalendar: jc } as DayJewishInfo;
+                }
+            }
+        };
+        // 30 Shvat is the first day of Rosh Chodesh Adar.
+        const erev = shvat(29);
+        const roshChodesh = shvat(30);
+
+        const generator = (askFirst: boolean) =>
+            vi.fn<PrayersManager['generate']>(async (_name, _param, chosen) => ({
+                document: { title: chosen === erev ? 'ערב' : 'ראש חודש', hasGroups: false, sections: [] },
+                failed: false,
+                day: chosen ?? roshChodesh,
+                dayQuestion: !chosen && askFirst ? { kind: 'mealStart', days: [erev, roshChodesh] } : undefined,
+            }));
+
+        it('asks when the meal started, and builds the text for the answer', async () => {
+            const generate = generator(true);
+            const { reader, interactionManager } = createReader('BirkatHamazon', generate);
+            runInAction(() => (reader.isActive = true));
+
+            await vi.waitFor(() => expect(interactionManager.interactionRequest).toBeTruthy());
+            const request = interactionManager.interactionRequest!;
+            expect(request.title).toBe('מתי התחילה הסעודה?');
+            expect(request.responses!.map((r) => r.title)).toEqual([
+                expect.stringMatching(/^לפני השקיעה \(.*שבט[^,]*\)$/),
+                expect.stringMatching(/^אחרי השקיעה \(.*שבט.*, ראש חודש\)$/),
+            ]);
+
+            interactionManager.respond('earlier');
+            await vi.waitFor(() => expect(reader.document?.title).toBe('ערב'));
+            expect(generate).toHaveBeenLastCalledWith('BirkatHamazon', undefined, erev);
+            runInAction(() => (reader.isActive = false));
+        });
+
+        it("keeps the later day when the dialog is closed", async () => {
+            const generate = generator(true);
+            const { reader, interactionManager } = createReader('BirkatHamazon', generate);
+            runInAction(() => (reader.isActive = true));
+
+            await vi.waitFor(() => expect(interactionManager.interactionRequest).toBeTruthy());
+            interactionManager.respond(interactionManager.interactionRequest!.cancelActionId);
+            await vi.waitFor(() => expect(reader.document?.title).toBe('ראש חודש'));
+            expect(generate).toHaveBeenCalledTimes(1);
+            runInAction(() => (reader.isActive = false));
+        });
+
+        it("doesn't ask when both days give the same text", async () => {
+            const generate = generator(false);
+            const { reader, interactionManager } = createReader('BirkatHamazon', generate);
+            runInAction(() => (reader.isActive = true));
+
+            await vi.waitFor(() => expect(reader.document?.title).toBe('ראש חודש'));
+            expect(interactionManager.interactionRequest).toBeFalsy();
+            runInAction(() => (reader.isActive = false));
+        });
+    });
 
     it('keeps the screen on only while a text is shown', async () => {
         const { reader, screenWake } = createReader('Shacharit');

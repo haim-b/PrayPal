@@ -1,3 +1,4 @@
+import { JewishCalendar } from 'kosher-zmanim';
 import { describe, expect, it } from 'vitest';
 import { DayCritical, Prayer, TimeCalcMethod } from '@praypal/contracts';
 import { createJewishCalendar } from './calendar';
@@ -5,8 +6,10 @@ import {
     JERUSALEM,
     createZmanimCalendar,
     getCandleLighting,
+    getChanukahNights,
     getCurrentPrayer,
     getDayInfo,
+    getMealDays,
     getSofZmanTfila,
     getSunrise,
     getSunset,
@@ -53,13 +56,63 @@ describe('getDayInfo', () => {
         sameJewishDay(getDayInfo(at(21, 21), JERUSALEM, true), at(22, 12));
     });
 
-    it('moves the cutoff by 30 minutes for prayers said around sunset', () => {
-        sameJewishDay(getDayInfo(at(21, 20), JERUSALEM, true, DayCritical.NextDay), at(21, 12));
-        sameJewishDay(getDayInfo(at(21, 19, 30), JERUSALEM, true, DayCritical.PrevDay), at(22, 12));
+    it('keeps Mincha on the day that is ending, even after sunset', () => {
+        sameJewishDay(getDayInfo(at(21, 19, 30), JERUSALEM, true, DayCritical.PrevDay), at(21, 12));
+        sameJewishDay(getDayInfo(at(21, 20, 10), JERUSALEM, true, DayCritical.PrevDay), at(21, 12));
+    });
+
+    it("gives Arvit the coming night's day from midday, and last night's after midnight", () => {
+        sameJewishDay(getDayInfo(at(21, 11), JERUSALEM, true, DayCritical.NextDay), at(21, 12));
+        sameJewishDay(getDayInfo(at(21, 15), JERUSALEM, true, DayCritical.NextDay), at(22, 12));
+        sameJewishDay(getDayInfo(at(21, 21), JERUSALEM, true, DayCritical.NextDay), at(22, 12));
+        sameJewishDay(getDayInfo(at(22, 1), JERUSALEM, true, DayCritical.NextDay), at(22, 12));
     });
 
     it('has no sunset cutoff without a position', () => {
         sameJewishDay(getDayInfo(at(21, 21), undefined, true), at(21, 12));
+    });
+});
+
+describe('getMealDays', () => {
+    it('is clear during the day', () => {
+        expect(getMealDays(at(21, 18), JERUSALEM, true)).toBeUndefined();
+        expect(getMealDays(at(21, 7), JERUSALEM, true)).toBeUndefined();
+    });
+
+    it('offers the day that ended and the new day from sunset until dawn', () => {
+        for (const now of [at(21, 21), at(22, 2)]) {
+            const days = getMealDays(now, JERUSALEM, true)!;
+            sameJewishDay(days.earlier, at(21, 12));
+            sameJewishDay(days.later, at(22, 12));
+        }
+    });
+});
+
+describe('getChanukahNights', () => {
+    // Civil time on a day of 5787, given by its Jewish date.
+    const on = (month: number, day: number, hours: number) => {
+        const date = new JewishCalendar(5787, month, day).getDate();
+        return new Date(date.year, date.month - 1, date.day, hours);
+    };
+    const nights = (now: Date) => getChanukahNights(now, JERUSALEM, true).map((d) => d.jewishCalendar.getDayOfChanukah());
+
+    it('is empty outside Chanukah', () => {
+        expect(nights(on(JewishCalendar.KISLEV, 24, 10))).toEqual([]);
+        expect(nights(on(JewishCalendar.TEVES, 10, 20))).toEqual([]);
+    });
+
+    it("is tonight's from midday, and last night's until dawn", () => {
+        expect(nights(on(JewishCalendar.KISLEV, 24, 15))).toEqual([1]);
+        expect(nights(on(JewishCalendar.KISLEV, 24, 20))).toEqual([1]);
+        expect(nights(on(JewishCalendar.KISLEV, 25, 2))).toEqual([1]);
+    });
+
+    it("offers last night's and tonight's in the morning", () => {
+        expect(nights(on(JewishCalendar.KISLEV, 26, 10))).toEqual([2, 3]);
+    });
+
+    it('gives the candles text the night being lit', () => {
+        expect(getDayInfo(on(JewishCalendar.KISLEV, 24, 15), JERUSALEM, true, DayCritical.Candles).jewishCalendar.getDayOfChanukah()).toBe(1);
     });
 });
 

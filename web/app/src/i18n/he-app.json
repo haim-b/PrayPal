@@ -47,5 +47,12 @@
   "ReportIssueDescription": "לדיווח על טעויות, באגים, הצעות או סתם מילה טובה. הדיווח נפתח ב-GitHub, ונדרש חשבון GitHub.",
   "ReportIssueButton": "דיווח",
   "ReportIssueBody": "**מה קרה, או מה כדאי לשנות?**\n\n\n**איפה באפליקציה?**\n\n\n---\nנוסח: {0}\nמכשיר: {1}",
-  "MeeinShaloshNothingSelected": "יש לבחור מה אכלת או שתית."
+  "MeeinShaloshNothingSelected": "יש לבחור מה אכלת או שתית.",
+  "RoshChodeshTitle": "ראש חודש",
+  "MealStartQuestionTitle": "מתי התחילה הסעודה?",
+  "MealStartQuestionContent": "הנוסח תלוי ביום שבו התחילה הסעודה.",
+  "MealStartedBeforeSunset": "לפני השקיעה ({0})",
+  "MealStartedAfterSunset": "אחרי השקיעה ({0})",
+  "ChanukahNightQuestionTitle": "לאיזה לילה ההדלקה?",
+  "ChanukahNightQuestionContent": "יש לבחור את הלילה שעבורו מדליקים."
 }

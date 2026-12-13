@@ -28,8 +28,8 @@ export interface DocumentEntry {
     /** Undefined: every nusach (no `[Nusach]` attribute). */
     readonly nusachs?: readonly Nusach[];
     /**
-     * From `[DayCritical]`. Note: the Xamarin app never registered this metadata, so it always used `None`.
-     * The new app applies it (Mincha switches the day 30 minutes before sunset, Arvit 30 minutes after).
+     * How the text picks its Hebrew day around the change of day (`getDayInfo`). The Xamarin app never registered its
+     * `[DayCritical]` metadata, so it always used `None`.
      */
     readonly dayCritical: DayCritical;
     /** The document reads the Torah books (Torah reading). */
@@ -76,15 +76,15 @@ export const documentRegistry: readonly DocumentEntry[] = [
     entry('Arvit', ArvitAshkenaz, { dayCritical: DayCritical.NextDay }),
     entry('Arvit', ArvitEdotHaMizrach, { dayCritical: DayCritical.NextDay }),
     entry('Arvit', ArvitBaladi, { dayCritical: DayCritical.NextDay }),
-    entry('BedtimeShma', BedtimeShmaAshkenazim),
-    entry('BedtimeShma', BedtimeShmaEdotHaMizrach),
-    entry('BedtimeShma', BedtimeShmaBaladi),
-    entry('BirkatHamazon', BirkatHamazonSfard),
-    entry('BirkatHamazon', BirkatHamazonEdotHaMizrach),
-    entry('BirkatHamazon', BirkatHamazonBaladi),
-    entry('HannukahCandles', HunnukahCandles),
-    entry('HannukahCandles', HannukahCandlesEdotHaMizrach),
-    entry('HannukahCandles', HannukahCandlesBaladi),
+    entry('BedtimeShma', BedtimeShmaAshkenazim, { dayCritical: DayCritical.NextDay }),
+    entry('BedtimeShma', BedtimeShmaEdotHaMizrach, { dayCritical: DayCritical.NextDay }),
+    entry('BedtimeShma', BedtimeShmaBaladi, { dayCritical: DayCritical.NextDay }),
+    entry('BirkatHamazon', BirkatHamazonSfard, { dayCritical: DayCritical.MealStart }),
+    entry('BirkatHamazon', BirkatHamazonEdotHaMizrach, { dayCritical: DayCritical.MealStart }),
+    entry('BirkatHamazon', BirkatHamazonBaladi, { dayCritical: DayCritical.MealStart }),
+    entry('HannukahCandles', HunnukahCandles, { dayCritical: DayCritical.Candles }),
+    entry('HannukahCandles', HannukahCandlesEdotHaMizrach, { dayCritical: DayCritical.Candles }),
+    entry('HannukahCandles', HannukahCandlesBaladi, { dayCritical: DayCritical.Candles }),
     entry('TfilatHaDerech', TfilatHaderech),
     entry('TfilatHaDerech', TfilatHaderechBaladi),
     entry('KiddushLevanah', KiddushLevanahSfard),

@@ -121,7 +121,7 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
         const { isDeviceLocation } = await this.zmanimManager.getPosition();
         const jc = (await this.zmanimManager.getDayInfo(undefined, now)).jewishCalendar;
 
-        const nowItems = await this.getNowItems(jc, now);
+        const nowItems = await this.getNowItems(now);
         const nowTitles = new Set(nowItems.map((item) => item.title));
         const todayItems = (await this.getTodayItems(jc, now)).filter((item) => !nowTitles.has(item.title));
         const weekItems = await this.getWeekItems(jc, now);
@@ -139,7 +139,7 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
         });
     }
 
-    private async getNowItems(jc: JewishCalendar, now: Date): Promise<ListItemViewModel[]> {
+    private async getNowItems(now: Date): Promise<ListItemViewModel[]> {
         const nusach = this.settingsManager.get('nusach');
         const items: ListItemViewModel[] = [];
         const current = await this.zmanimManager.getCurrentPrayer(now);
@@ -148,10 +148,12 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
             items.push(...createPrayerItems(current, nusach, this.openCommand));
 
             if (current.prayer === Prayer.Arvit) {
-                if (jc.isChanukah()) {
+                // The same night the candles text is built for (the earlier one before sunrise, when it may be either).
+                const [night] = await this.zmanimManager.getChanukahNights(now);
+                if (night) {
                     items.push(
                         ListItemViewModel.action(
-                            t('Chanuka' + jc.getDayOfChanukah()),
+                            t('Chanuka' + night.jewishCalendar.getDayOfChanukah()),
                             formatTimeRange(current.start, current.end),
                             this.openCommand,
                             openText(PrayerNames.HannukahCandles),

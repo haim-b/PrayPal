@@ -5,15 +5,18 @@ import {
     createZmanimCalendar,
     getArvitInfo,
     getCandleLighting,
+    getChanukahNights,
     getCurrentPrayer,
     getDayInfo,
     getKiddushLevanahNow,
+    getMealDays,
     getMinchaInfo,
     getNightChatzot,
     getShacharitInfo,
     getSunrise,
     getSunset,
     getUpcomingPrayers,
+    type DayChoice,
     type DayJewishInfo,
     type KiddushLevanahTime,
 } from '@praypal/content';
@@ -35,6 +38,14 @@ export class ZmanimManagerImpl implements ZmanimManager {
 
     async getDayInfo(dayCritical: DayCritical = DayCritical.None, now: Date = new Date()): Promise<DayJewishInfo> {
         return getDayInfo(now, await this.position(), this.isInIsrael(), dayCritical);
+    }
+
+    async getMealDays(now: Date = new Date()): Promise<DayChoice | undefined> {
+        return getMealDays(now, await this.position(), this.isInIsrael());
+    }
+
+    async getChanukahNights(now: Date = new Date()): Promise<DayJewishInfo[]> {
+        return getChanukahNights(now, await this.position(), this.isInIsrael());
     }
 
     async getShacharitInfo(date: Date = new Date()): Promise<PrayerInfo | undefined> {

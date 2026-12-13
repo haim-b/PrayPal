@@ -16,6 +16,7 @@ import { t } from '../../../i18n';
 import { PrayersManager } from '../../../managers/prayers/PrayersManager';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
 import { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
+import { askDay } from '../../common/day-question';
 import { PageViewModelBase } from '../../common/PageViewModelBase';
 
 export type MeeinShaloshChoice = keyof MeeinShaloshChoices;
@@ -92,8 +93,22 @@ export class MeeinShaloshViewModel extends PageViewModelBase implements ActiveAw
                     async (choice) => [choice, (await this.settingsManager.getValue(CHOICE_KEYS[choice])) === 'true'] as const,
                 ),
             );
-            const [ctx, dayInfo] = await Promise.all([this.prayersManager.getContentContext(), this.zmanimManager.getDayInfo()]);
-            const format = getMeeinShaloshFormat(ctx, dayInfo.jewishCalendar);
+            const [ctx, dayInfo, mealDays] = await Promise.all([
+                this.prayersManager.getContentContext(),
+                this.zmanimManager.getDayInfo(),
+                this.zmanimManager.getMealDays(),
+            ]);
+            let format = getMeeinShaloshFormat(ctx, dayInfo.jewishCalendar);
+
+            // Between sunset and dawn the blessing follows the day the meal started; ask only when that changes it.
+            if (mealDays) {
+                const [earlier, later] = [mealDays.earlier, mealDays.later].map((day) => getMeeinShaloshFormat(ctx, day.jewishCalendar));
+                format = later;
+                if (earlier !== later) {
+                    const day = await askDay(this.interactionManager, { kind: 'mealStart', days: [mealDays.earlier, mealDays.later] });
+                    format = getMeeinShaloshFormat(ctx, day.jewishCalendar);
+                }
+            }
 
             runInAction(() => {
                 this.choices = Object.fromEntries(stored) as unknown as MeeinShaloshChoices;

@@ -17,6 +17,7 @@ import { t } from '../../../i18n';
 import { PrayersManager } from '../../../managers/prayers/PrayersManager';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
 import { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
+import { askDay } from '../../common/day-question';
 import { PageViewModelBase } from '../../common/PageViewModelBase';
 import { SHMA_REMINDER_REFRESH_MS, ShmaReminder } from '../../common/ShmaReminder';
 import { CompassViewModel } from '../prayer-direction/CompassViewModel';
@@ -201,7 +202,16 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
         await this.runLongWork(async () => {
             runInAction(() => (this.isLoading = true));
             try {
-                const result = await this.prayersManager.generate(this.textName, this.textParam);
+                let result = await this.prayersManager.generate(this.textName, this.textParam);
+
+                // Around the change of day the text may be for either of two days; the user tells which.
+                if (result.dayQuestion) {
+                    const day = await askDay(this.interactionManager, result.dayQuestion);
+                    if (day !== result.day) {
+                        result = await this.prayersManager.generate(this.textName, this.textParam, day);
+                    }
+                }
+
                 const sections = this.toReaderSections(result.document);
 
                 runInAction(() => {

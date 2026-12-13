@@ -82,10 +82,43 @@ export function getSofZmanTfila(zc: ComplexZmanimCalendar, method: TimeCalcMetho
     return toDate(method === TimeCalcMethod.Gra ? zc.getSofZmanTfilaGRA() : zc.getSofZmanTfilaMGA());
 }
 
+/** The Jewish day whose daytime falls on the civil date of `date`. */
+function daytimeDay(date: Date, inIsrael: boolean): DayJewishInfo {
+    return new DayJewishInfo(createJewishCalendar(date, inIsrael));
+}
+
+/** The time of day of a zman on `now`'s civil date, or `fallbackHours` when there is no position or no such zman. */
+function zmanTimeOfDay(
+    now: Date,
+    position: Geoposition | undefined,
+    timeZoneId: string | undefined,
+    zman: (zc: ComplexZmanimCalendar) => Zman,
+    fallbackHours: number,
+): number {
+    const date = position ? toDate(zman(createZmanimCalendar(now, position, timeZoneId))) : undefined;
+    return date ? timeOfDayMs(date) : fallbackHours * HOUR_MS;
+}
+
+/** Midday (chatzot) of `now`'s civil date, as a time of day. */
+function chatzotTimeOfDay(now: Date, position: Geoposition | undefined, timeZoneId: string | undefined): number {
+    return zmanTimeOfDay(now, position, timeZoneId, (zc) => zc.getChatzos(), 12);
+}
+
+/** Dawn (alot hashachar) of `now`'s civil date, as a time of day. */
+function alotTimeOfDay(now: Date, position: Geoposition | undefined, timeZoneId: string | undefined): number {
+    return zmanTimeOfDay(now, position, timeZoneId, (zc) => zc.getAlosHashachar(), 5);
+}
+
 /**
- * Which Jewish day it is at `now`. After sunset it is already the next day; `dayCritical` moves that
- * cutoff 30 minutes earlier (`PrevDay`) or later (`NextDay`) for prayers said around sunset.
- * Without a position there is no sunset cutoff, as in the C# code.
+ * Which Jewish day a text is for at `now`.
+ * - `None`: the Jewish day as it is: after sunset it is already the next day. Without a position there is no sunset
+ *   cutoff, as in the C# code.
+ * - `PrevDay` (Mincha): the day whose afternoon it is. It doesn't move at sunset, so a late Mincha is still for the
+ *   day that is ending.
+ * - `NextDay` (Arvit, Bedtime Shma): from midday it is the coming night's day (an early Arvit after plag, or Friday's
+ *   early Shabbat Arvit); after midnight it is still last night's day.
+ * - `MealStart` and `Candles` have two possible days around the change of day (see `getMealDays` and
+ *   `getChanukahNights`); here they give the default, the later one.
  */
 export function getDayInfo(
     now: Date,
@@ -94,27 +127,100 @@ export function getDayInfo(
     dayCritical: DayCritical = DayCritical.None,
     timeZoneId?: string,
 ): DayJewishInfo {
+    switch (dayCritical) {
+        case DayCritical.PrevDay:
+            return daytimeDay(now, inIsrael);
+        case DayCritical.NextDay:
+            return daytimeDay(
+                timeOfDayMs(now) >= chatzotTimeOfDay(now, position, timeZoneId) ? addDays(now, 1) : now,
+                inIsrael,
+            );
+        case DayCritical.Candles: {
+            const nights = getChanukahNights(now, position, inIsrael, timeZoneId);
+            if (nights.length) {
+                return nights[nights.length - 1];
+            }
+            break;
+        }
+    }
+
     let date = now;
 
     if (position) {
         const sunset = getSunset(createZmanimCalendar(now, position, timeZoneId));
 
-        if (sunset) {
-            let cutoff = timeOfDayMs(sunset);
-
-            if (dayCritical === DayCritical.PrevDay) {
-                cutoff -= 30 * MINUTE_MS;
-            } else if (dayCritical === DayCritical.NextDay) {
-                cutoff += 30 * MINUTE_MS;
-            }
-
-            if (cutoff < timeOfDayMs(now)) {
-                date = addDays(now, 1);
-            }
+        if (sunset && timeOfDayMs(sunset) < timeOfDayMs(now)) {
+            date = addDays(now, 1);
         }
     }
 
-    return new DayJewishInfo(createJewishCalendar(date, inIsrael));
+    return daytimeDay(date, inIsrael);
+}
+
+/** Two Jewish days a text might be for, when it isn't clear from the time alone. */
+export interface DayChoice {
+    readonly earlier: DayJewishInfo;
+    readonly later: DayJewishInfo;
+}
+
+/**
+ * The days a meal eaten until `now` may belong to: a blessing after food follows the day on which the meal started.
+ * From sunset until dawn the meal may have started on the day that ended, or after sunset; otherwise it is clear,
+ * and this returns undefined.
+ */
+export function getMealDays(
+    now: Date,
+    position: Geoposition | undefined,
+    inIsrael: boolean,
+    timeZoneId?: string,
+): DayChoice | undefined {
+    if (!position) {
+        return undefined;
+    }
+
+    const time = timeOfDayMs(now);
+    const sunset = getSunset(createZmanimCalendar(now, position, timeZoneId));
+
+    if (sunset && time > timeOfDayMs(sunset)) {
+        return { earlier: daytimeDay(now, inIsrael), later: daytimeDay(addDays(now, 1), inIsrael) };
+    }
+
+    if (time < alotTimeOfDay(now, position, timeZoneId)) {
+        return { earlier: daytimeDay(addDays(now, -1), inIsrael), later: daytimeDay(now, inIsrael) };
+    }
+
+    return undefined;
+}
+
+/**
+ * The Chanukah nights whose candles `now` may be for, earlier first, each as the Jewish day that the night starts:
+ * - from midday until midnight, tonight's;
+ * - from midnight until dawn, last night's (it may still be lit while people are awake);
+ * - from dawn until midday, during Chanukah, either last night's or tonight's, so the user chooses (on the morning
+ *   before the first night there is nothing yet: the first night starts at midday).
+ * Days that aren't Chanukah are left out, so outside Chanukah the list is empty.
+ */
+export function getChanukahNights(
+    now: Date,
+    position: Geoposition | undefined,
+    inIsrael: boolean,
+    timeZoneId?: string,
+): DayJewishInfo[] {
+    const time = timeOfDayMs(now);
+    const lastNight = () => daytimeDay(now, inIsrael);
+    const tonight = () => daytimeDay(addDays(now, 1), inIsrael);
+    let nights: DayJewishInfo[];
+
+    if (time >= chatzotTimeOfDay(now, position, timeZoneId)) {
+        nights = [tonight()];
+    } else if (time < alotTimeOfDay(now, position, timeZoneId)) {
+        nights = [lastNight()];
+    } else {
+        const last = lastNight();
+        nights = last.jewishCalendar.isChanukah() ? [last, tonight()] : [];
+    }
+
+    return nights.filter((day) => day.jewishCalendar.isChanukah());
 }
 
 /** Shacharit: from sunrise until the end of the time for Tfila (GRA or MGA). */

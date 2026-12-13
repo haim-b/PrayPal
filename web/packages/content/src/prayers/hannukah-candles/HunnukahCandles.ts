@@ -7,8 +7,8 @@ import { SpansPrayerBase } from '../PrayerBase';
 export class HunnukahCandles extends SpansPrayerBase {
     static readonly textName = 'HannukahCandles';
     static readonly nusachs: readonly Nusach[] = [Nusach.Ashkenaz, Nusach.Sfard];
-    /** As in C#, the attribute isn't set, so the app ignores `isDayCritical`. */
-    static readonly dayCritical = DayCritical.None;
+    /** The night being lit; the registry uses the same value. */
+    static readonly dayCritical = DayCritical.Candles;
 
     protected getTitle(): string {
         return this.A.HadlakatNerotHannukahTitle;

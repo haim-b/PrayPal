@@ -19,13 +19,19 @@ export enum TimeCalcMethod {
 }
 
 /**
- * For day-sensitive texts (Arvit, Birkat HaMazon): around sunset the user may be praying for the
- * previous or the next Hebrew day.
+ * How a text picks its Hebrew day around the change of day (see `getDayInfo` in `@praypal/content`).
  */
 export enum DayCritical {
+    /** The Hebrew day as it is: the next day starts at sunset. */
     None = 0,
+    /** Said for the day that is ending (Mincha): doesn't move at sunset. */
     PrevDay = 1,
+    /** Said for the coming night (Arvit, Bedtime Shma): from midday it is the next day. */
     NextDay = 2,
+    /** A blessing after food: from sunset until dawn it depends on when the meal started, so the user may be asked. */
+    MealStart = 3,
+    /** Chanukah candles: the night being lit; in the morning, the user may be asked which night. */
+    Candles = 4,
 }
 
 export const PrayerNames = {
