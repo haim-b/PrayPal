@@ -136,10 +136,13 @@ export abstract class ShmoneEsreBase extends ParagraphsPrayerBase {
         this.addText(this.T.SE12);
         this.addText(this.T.SE13);
 
-        const isAv9th = this.dayInfo.yomTov === JewishCalendar.TISHA_BEAV;
-        this.addStringFormat(this.T.SE14, isAv9th ? this.T.Nachem : this.T.SE14B, false, isAv9th);
+        this.addPart14(this.dayInfo.yomTov === JewishCalendar.TISHA_BEAV);
 
         this.addText(this.T.SE15);
+    }
+
+    protected addPart14(isAv9th: boolean): void {
+        this.addStringFormat(this.T.SE14, isAv9th ? this.T.Nachem : this.T.SE14B, false, isAv9th);
     }
 
     protected addBirkatHaShanim(): void {
@@ -248,20 +251,22 @@ export abstract class ShmoneEsreBase extends ParagraphsPrayerBase {
             this.addText(this.T.MussafRoshChodeshSE1);
             this.addStringFormat(this.T.MussafRoshChodeshSE2, this.dayInfo.isIbburTime ? this.T.MussafRoshChodeshInIbbur : '');
         } else {
-            let holidayText1: string | null = null;
-            let holidayText2: string | null = null;
-
-            if (this.dayInfo.yomTov === JewishCalendar.CHOL_HAMOED_PESACH) {
-                holidayText1 = this.T.MussafPesach1;
-                holidayText2 = this.T.YaalehVeyavoPesach;
-            } else if (this.dayInfo.yomTov === JewishCalendar.CHOL_HAMOED_SUCCOS || this.dayInfo.yomTov === JewishCalendar.HOSHANA_RABBA) {
-                holidayText1 = this.T.MussafSukkot1;
-                holidayText2 = this.T.YaalehVeyavoSukkot;
-            }
+            const [holidayText1, holidayText2] = this.getMussafHolidayTexts();
 
             this.addStringFormat(this.T.MusasfCholHamoed1, holidayText1);
             this.addStringFormat(this.T.MusasfCholHamoed2, holidayText2);
         }
+    }
+
+    /** The holiday's name in each of the two middle texts. */
+    protected getMussafHolidayTexts(): readonly [string | null, string | null] {
+        if (this.dayInfo.yomTov === JewishCalendar.CHOL_HAMOED_PESACH) {
+            return [this.T.MussafPesach1, this.T.YaalehVeyavoPesach];
+        } else if (this.dayInfo.yomTov === JewishCalendar.CHOL_HAMOED_SUCCOS || this.dayInfo.yomTov === JewishCalendar.HOSHANA_RABBA) {
+            return [this.T.MussafSukkot1, this.T.YaalehVeyavoSukkot];
+        }
+
+        return [null, null];
     }
 
     protected addMussafHolidayPart(): void {

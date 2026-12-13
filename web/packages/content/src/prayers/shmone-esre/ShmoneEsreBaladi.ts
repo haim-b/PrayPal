@@ -1,25 +1,54 @@
+import { JewishCalendar } from 'kosher-zmanim';
 import { Prayer } from '@praypal/contracts';
 import { csFormat } from '../cs';
+import { ParagraphModel, RunModel } from '../models';
 import { ShmoneEsreBase } from './ShmoneEsreBase';
+
+/** The third blessing's ending, in the Kdusha, the individual's text and the one of Aseret Yemei Teshuva. */
+const BLESSING = /ב[^א-ת ]*ר[^א-ת ]*ו[^א-ת ]*ך[^א-ת ]* א[^א-ת ]*ת[^א-ת ]*ה[^א-ת ]* [^ ]+ [^ ]+ [^ ]+$/;
+
+/** `text` split before its closing blessing. */
+function splitBlessing(text: string): readonly [string, string] {
+    const index = text.trimEnd().search(BLESSING);
+    if (index === -1) {
+        throw new Error(`No blessing at the end of: ${text.slice(-60)}`);
+    }
+    return [text.slice(0, index).trimEnd(), text.slice(index)];
+}
 
 export class ShmoneEsreBaladi extends ShmoneEsreBase {
     protected addPart3(): void {
-        // The Baladi blessing is a format for האל or המלך.
-        const aseretYameyTshuva = this.dayInfo.aseretYameyTshuva;
-        const word = aseretYameyTshuva ? this.T.SE03Hamelech : this.T.SE03Hael;
-
-        if (this.prayer === Prayer.Arvit) {
-            // (Never ran in the Xamarin app, which had no Baladi Arvit.)
-            this.addStringFormat(this.T.SE03, word, aseretYameyTshuva);
-        } else {
-            this.addText(this.T.Kdusha);
-            // The blessing inside the individual's instruction, keeping its {0} for the word. (The Xamarin app left the
-            // {0} in the text.)
-            this.addStringFormat(csFormat(this.A.SingleSaysInstruction_F0, csFormat(this.T.SE03, '{0}')), word, aseretYameyTshuva);
+        if (this.prayer !== Prayer.Arvit) {
+            // In Aseret Yemei Teshuva the chazan goes on to ובכן too.
+            this.addText(this.dayInfo.aseretYameyTshuva ? splitBlessing(this.T.Kdusha)[0] : this.T.Kdusha);
         }
 
-        if (this.dayInfo.aseretYameyTshuva) {
-            this.addText(this.ctx.baladi.KdushaAYT);
+        this.addThirdBlessing(this.prayer !== Prayer.Arvit);
+    }
+
+    /** אתה קדוש, which the individual says when there's a Kdusha. */
+    private addThirdBlessing(isForIndividual: boolean): void {
+        // A format for האל or המלך. (The Xamarin app left the {0} in the individual's text.)
+        const text = this.T.SE03;
+        const forIndividual = (format: string) => (isForIndividual ? csFormat(this.A.SingleSaysInstruction_F0, format) : format);
+
+        if (!this.dayInfo.aseretYameyTshuva) {
+            this.addStringFormat(forIndividual(text), this.T.SE03Hael);
+            return;
+        }
+
+        // In Aseret Yemei Teshuva ובכן comes before the blessing, which is said once, at its end.
+        const [beforeBlessing, blessing] = splitBlessing(text);
+        this.addText(forIndividual(beforeBlessing));
+        this.addStringFormat(splitBlessing(this.ctx.baladi.KdushaAYT)[0] + ' ' + blessing, this.T.SE03Hamelech, true);
+    }
+
+    protected addPart14(isAv9th: boolean): void {
+        // On Tisha B'Av רחם is said in place of תשכון, with its own ending.
+        if (isAv9th) {
+            this.items.push(new ParagraphModel(null, new RunModel(this.T.Nachem, false, true)));
+        } else {
+            this.addText(this.T.SE14);
         }
     }
 
@@ -33,7 +62,8 @@ export class ShmoneEsreBaladi extends ShmoneEsreBase {
     }
 
     protected addPart16(): void {
-        if (this.isMinchaInTeanit) {
+        // Said in every Amida of a fast.
+        if (this.dayInfo.teanit) {
             this.addText(this.T.SE16);
 
             this.addText(csFormat(this.T.Anenu, ''), this.A.InTfilatYachidTitle);
@@ -48,18 +78,19 @@ export class ShmoneEsreBaladi extends ShmoneEsreBase {
         return false;
     }
 
-    protected addEnding2(): void {
-        super.addEnding2();
-
-        if (this.prayer === Prayer.Arvit) {
-            this.addText(this.ctx.edot.NoTachanunText);
-        }
-    }
+    /** Nothing comes after עושה שלום. */
+    protected addEnding2(): void {}
 
     protected addPart3Musaf(): void {
         // TODO (from C#): In Hoshaana Raba put Kdushat Keter of Shabbat.
         this.addText(this.T.KdushatKeter, this.A.KdushaTitle, true);
 
-        this.addStringFormat(this.T.SE03, this.T.SE03Hael);
+        this.addThirdBlessing(true);
+    }
+
+    protected getMussafHolidayTexts(): readonly [string | null, string | null] {
+        return this.dayInfo.yomTov === JewishCalendar.CHOL_HAMOED_PESACH
+            ? [this.T.MussafPesach1, this.ctx.nusachText('MussafPesach2')]
+            : [this.T.MussafSukkot1, this.ctx.nusachText('MussafSukkot2')];
     }
 }

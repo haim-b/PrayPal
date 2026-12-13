@@ -61,7 +61,7 @@ describe('Kiddush Levanah', () => {
 
             const kadish = paragraphs.find((p) => p.title === 'קדיש דרבנן')!;
             expect(kadish.isCollapsible).toBe(true);
-            expect(kadish.text).toContain('על ישראל ועל רבנן');
+            expect(kadish.text).toMatch(/על ישראל,? ועל רבנן/);
             expect(textOf(paragraphs)).toMatch(/שלום עליכם/);
         }
     });

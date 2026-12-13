@@ -83,6 +83,18 @@ describe("Me'ein Shalosh", () => {
         expect(regular).not.toContain(ctx.current.MeeinShaloshRoshChodesh);
         expect(onRoshChodesh).toContain(ctx.current.MeeinShaloshRoshChodesh);
     });
+
+    it("ends Baladi's once for the wine and the fruit, with no slots left", () => {
+        const baladi = createContext(Nusach.Baladi);
+        const points = /[\u0591-\u05BD\u05BF-\u05C7]/g;
+        const build = (choices: Partial<typeof NO_MEEIN_SHALOSH_CHOICES>) =>
+            buildMeeinShalosh(baladi, getMeeinShaloshFormat(baladi, weekday), { ...NO_MEEIN_SHALOSH_CHOICES, ...choices })!.replace(points, '');
+
+        const all = build({ mezonot: true, geffen: true, geffenIsrael: true, fruit: true, fruitIsrael: true });
+        expect(all).toMatch(/ברוך אתה יי, על הארץ ועל המחיה: ועל פירותיה:$/);
+        expect(all).not.toMatch(/[{}]/);
+        expect(build({ geffen: true })).toMatch(/על הארץ ועל הפירות:$/);
+    });
 });
 
 describe('Calendar month', () => {

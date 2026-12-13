@@ -51,6 +51,26 @@ export function buildMeeinShalosh(ctx: ContentContext, format: string, choices: 
     const part2: string[] = [];
     const part3: string[] = [];
 
+    const and = ' ' + ctx.app.And;
+
+    if (ctx.env.nusach === Nusach.Baladi) {
+        // Baladi's has one ending for each kind; wine's is as the fruit's.
+        const endings = new Set<string>();
+        if (choices.mezonot) {
+            part1.push(t.MeeinShaloshMichya1);
+            endings.add(ctx.nusachText('MeeinShaloshMichyaEnding'));
+        }
+        if (choices.geffen) {
+            part1.push(t.MeeinShaloshGeffen1);
+            endings.add(ctx.nusachText(choices.geffenIsrael ? 'MeeinShaloshFruitEndingIsrael' : 'MeeinShaloshFruitEnding'));
+        }
+        if (choices.fruit) {
+            part1.push(t.MeeinShaloshFruit1);
+            endings.add(ctx.nusachText(choices.fruitIsrael ? 'MeeinShaloshFruitEndingIsrael' : 'MeeinShaloshFruitEnding'));
+        }
+        return part1.length === 0 ? undefined : csFormat(format, part1.join(and), [...endings].join(' '));
+    }
+
     if (choices.mezonot) {
         part1.push(t.MeeinShaloshMichya1);
         part2.push(choices.mezonotIsrael ? t.MeeinShaloshMichya2Israel : t.MeeinShaloshMichya2);
@@ -75,7 +95,6 @@ export function buildMeeinShalosh(ctx: ContentContext, format: string, choices: 
         return undefined;
     }
 
-    const and = ' ' + ctx.app.And;
     const edotPart = ctx.env.nusach === Nusach.EdotMizrach ? part3.join(' ') : undefined;
 
     return csFormat(format, part1.join(and), part2.join(' '), edotPart);

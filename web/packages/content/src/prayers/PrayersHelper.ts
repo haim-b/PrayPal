@@ -223,6 +223,11 @@ export class PrayersHelper {
     }
 
     getKadishDerabanan(dayInfo: DayJewishInfo, includeTitle = true): ParagraphModel[] {
+        if (this.ctx.env.nusach === Nusach.Baladi) {
+            // Baladi's own (דעתיד לחדתא), which has its ending in it and doesn't change in Aseret Yemei Teshuva.
+            return [new ParagraphModel(includeTitle ? this.A.KadishDerabananTitle : null, this.ctx.baladi.KadishDeAtid)];
+        }
+
         return [
             createParagraphForStringFormat(
                 this.T.KadishDerabanan,

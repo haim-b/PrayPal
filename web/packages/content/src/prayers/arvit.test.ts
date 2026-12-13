@@ -28,9 +28,10 @@ describe('Arvit Baladi', () => {
     for (const inIsrael of [true, false]) {
         it(`says "ברוך ה' לעולם" after Hashkiveinu ${inIsrael ? 'in Israel' : 'abroad'}`, async () => {
             const paragraphs = await generatePlain('Arvit', Nusach.Baladi, EVENING, inIsrael);
-            const index = paragraphs.findIndex((p) => p.text.startsWith(BLESSING));
+            // In the middle of its paragraph, after an instruction and "ברוך שומר עמו ישראל לעד".
+            const index = paragraphs.findIndex((p) => p.text.includes(BLESSING));
             expect(index).toBeGreaterThan(0);
-            expect(paragraphs.filter((p) => p.text.startsWith(BLESSING))).toHaveLength(1);
+            expect(paragraphs.filter((p) => p.text.includes(BLESSING))).toHaveLength(1);
             expect(paragraphs[index - 1].text).toContain('השכיבנו');
         });
     }
@@ -38,8 +39,7 @@ describe('Arvit Baladi', () => {
     it('uses the Baladi texts', async () => {
         const paragraphs = await generatePlain('Arvit', Nusach.Baladi, EVENING);
         const text = paragraphs.map((p) => p.text).join('\n');
-        // The Baladi Hashkiveinu ends "שומר את עמו ישראל לעד, אמן."
-        expect(text).toContain('שומר את עמו ישראל לעד, אמן');
+        // The Baladi Hashkiveinu ends "שומר (את) עמו ישראל לעד. אמן:"
+        expect(text).toContain('שומר (את) עמו ישראל לעד. אמן');
     });
 });
-

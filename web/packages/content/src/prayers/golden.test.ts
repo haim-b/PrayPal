@@ -291,41 +291,14 @@ const knownFixes: KnownFix[] = [
         },
     },
     {
-        description: 'The Baladi third blessing for an individual had a literal {0} instead of האל / המלך',
+        description: 'Baladi Shacharit and Mincha in the order and the texts of the Tiklal (see baladi-order.test.ts)',
         applies: (golden) => golden.className === 'ShacharitBaladi' || golden.className === 'MinchaBaladi',
-        patch: (expected, texts, date, inIsrael) => {
-            const day = new DayJewishInfo(createJewishCalendar(parseLocal(date + 'T12:00:00'), inIsrael));
-            const key = day.aseretYameyTshuva ? 'SE03Hamelech' : 'SE03Hael';
-            // Baladi takes the word from the Sfard texts.
-            const word = texts.PrayersBaladi[key] ?? texts.PrayersSfard[key];
-            let patched = 0;
-
-            for (const section of expected.sections) {
-                for (const p of section.paragraphs) {
-                    const text = p.runs.map(([t]) => t ?? '').join('');
-                    if (!text.includes('{0}')) {
-                        continue;
-                    }
-                    const [before, after] = text.split('{0}');
-                    p.runs = [
-                        [before, false, false],
-                        [word, day.aseretYameyTshuva, false],
-                        [after, false, false],
-                    ];
-                    patched++;
-                }
-            }
-
-            if (patched !== 1) {
-                throw new Error(`Expected one {0} to patch, found ${patched}.`);
-            }
-        },
     },
 ];
 
 /**
- * Texts replaced on purpose, by resource: Baladi's from the Tiklal (issue #22), where the C# app had copies of the
- * Edot HaMizrach texts.
+ * Texts replaced on purpose, by resource: Baladi's from the Tiklal (issue #22 and later), where the C# app had copies of
+ * the Edot HaMizrach texts.
  */
 const REPLACED_TEXTS: Readonly<Record<string, readonly string[]>> = {
     PrayersBaladi: [
@@ -335,6 +308,33 @@ const REPLACED_TEXTS: Readonly<Record<string, readonly string[]>> = {
         'BedtimeShma2',
         'TfilatHaderech',
         'HanerotHalalu',
+        'AleinuLeshabeach',
+        'BarchuTorah',
+        'BrachaBeforeTorah',
+        'BrachotAfterShmaArvit1',
+        'BrachotAfterShmaArvit2',
+        'BrachotBeforeShmaArvit',
+        'ElokayNezor',
+        'KadishShalem',
+        'KavehElHashemEnding',
+        'KdushatKeter',
+        'KtoretHasamim2',
+        'MeeinShalosh',
+        'MusasfCholHamoed1',
+        'MusasfCholHamoed2',
+        'MusasfCholHamoed3',
+        'MusasfCholHamoed4',
+        'MussafPesach1',
+        'MussafRoshChodeshSE1',
+        'MussafRoshChodeshSE2',
+        'MussafSukkot1',
+        'PitumHaktoret1',
+        'PitumHaktoret2',
+        'SfiratHaOmerBlessing',
+        'TorahBookReplacing1',
+        'UvaLetzion',
+        'VeataKadosh1',
+        'VeataKadosh2',
     ],
 };
 

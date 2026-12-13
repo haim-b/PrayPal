@@ -1,12 +1,15 @@
 import { JewishCalendar } from 'kosher-zmanim';
 import { Nusach, Prayer } from '@praypal/contracts';
-import { csFormat, DayOfWeek, NEW_LINE } from '../cs';
+import { csFormat, DayOfWeek, NEW_LINE, substring } from '../cs';
 import { instruction } from '../instructions';
 import { ParagraphModel, SpanModel } from '../models';
-import { isTfillinDay } from '../PrayersHelper';
+import { isMussafDay, isTfillinDay } from '../PrayersHelper';
 import { ShmoneEsreBaladi, ShmoneEsreBase } from '../shmone-esre';
-import { HallelMode, ShacharitKinnot } from './ShacharitBase';
+import { HALLEL_DOUBLED_VERSES, HallelMode, ShacharitKinnot } from './ShacharitBase';
 import { ShacharitEdotHaMizrach } from './ShacharitEdotHaMizrach';
+
+/** "מן המצר", whatever the order of its points. */
+const MIN_HAMETZAR = /מ[^א-ת ]*ן ה[^א-ת ]*מ[^א-ת ]*צ[^א-ת ]*ר/;
 
 export class ShacharitBaladi extends ShacharitEdotHaMizrach {
     static readonly nusachs: readonly Nusach[] = [Nusach.Baladi];
@@ -18,7 +21,6 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
 
     protected async createOverride(): Promise<void> {
         const T = this.T;
-        const E = this.ctx.edot;
         const B = this.ctx.baladi;
         const A = this.A;
         const H = this.H;
@@ -39,7 +41,7 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
 
         // Birkot HaShachar
         const bh: string[] = [];
-        bh.push(dayInfo.yomTov === JewishCalendar.TISHA_BEAV ? E.BirkotHashachar1Av9th : T.BirkotHashachar1);
+        bh.push(dayInfo.yomTov === JewishCalendar.TISHA_BEAV ? B.BirkotHashachar1Av9th : T.BirkotHashachar1);
         bh.push(T.BirkotHashachar2);
 
         if (dayInfo.yomTov !== JewishCalendar.TISHA_BEAV) {
@@ -52,7 +54,9 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
         this.addSpan(A.BirkotHashacharTitle, ...bh);
 
         // Birkot HaTorah
-        this.addSpan(A.BirkotHatorahTitle, T.BirkotHatorah, T.ParashatBirkatCohanim);
+        const birkotHatorah = new SpanModel(A.BirkotHatorahTitle, T.BirkotHatorah, T.ParashatBirkatCohanim);
+        birkotHatorah.add(this.getSynagogueVerse(A.EnteringSynagogueInstruction, 8));
+        this.items.push(birkotHatorah);
 
         // Talit and Tfillin. (The C# code built this section but never added it to the document.)
         let talitTfillin: SpanModel;
@@ -94,7 +98,7 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
         this.items.push(haMehulal);
 
         // Shirat Hayam and Yishtabach
-        const shirat = new ParagraphModel(B.ShiratHayamHtml);
+        const shirat = new ParagraphModel(this.ctx.nusachText('ShiratHayamWall'));
         shirat.isTextStretched = true;
         this.addSpanParagraphs(A.ShiratHayamTitle, [shirat, new ParagraphModel(B.VatikachMiryam)]);
 
@@ -105,12 +109,149 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
         this.items.push(yishtabach);
 
         // Brachot Shma
-        this.addSpan(A.BrachotKriatShmaTitle, B.BarchuShacharit, T.BrachotBeforeShmaShacharit1, T.KadoshKadosh, T.BrachotBeforeShmaShacharit2, T.BrachotBeforeShmaShacharit3);
+        this.addSpan(
+            A.BrachotKriatShmaTitle,
+            B.BarchuShacharit,
+            T.BrachotBeforeShmaShacharit1,
+            T.KadoshKadosh,
+            T.BrachotBeforeShmaShacharit2,
+            T.BrachotBeforeShmaShacharit3,
+        );
 
         // Kriat Shma
         this.addSpan(A.KriatShmaTitle, T.KriatShma1, T.KriatShma2, T.KriatShma3, T.BrachotAfterShmaShacharit1, T.BrachotAfterShmaShacharit2);
 
         await this.addEndingFromShmoneEsre();
+    }
+
+    /** A verse of Psalm 5, said on entering the synagogue or leaving it. */
+    private getSynagogueVerse(when: string, verse: number): ParagraphModel {
+        const text = this.H.getPsalmVerses(5, [verse])
+            .paragraphs[0].content.map((run) => run.text)
+            .join('');
+        return new ParagraphModel(instruction(when) + NEW_LINE + text);
+    }
+
+    /** The part from the Amida to the end, in the order of the Tiklal. */
+    protected async addEndingFromShmoneEsre(): Promise<void> {
+        const T = this.T;
+        const A = this.A;
+        const H = this.H;
+        const dayInfo = this.dayInfo;
+        const hasMussaf = isMussafDay(dayInfo);
+        const kinnot = this.kinnotSets();
+
+        let lastSpan = await this.addShmoneEsre(Prayer.Shacharit);
+        lastSpan = this.addTachanun() ?? lastSpan;
+        lastSpan = this.addHallel() ?? lastSpan;
+
+        if (hasMussaf) {
+            this.addFullKadish();
+        } else {
+            lastSpan.add(H.getHalfKadish(dayInfo));
+        }
+
+        this.addKinnot(kinnot.beforeTorah);
+
+        // The Torah is put back right after the reading.
+        if (this.addTorahReading()) {
+            this.addTorahReadingEnding();
+        }
+
+        this.addKinnot(kinnot.afterTorah);
+
+        this.addSpan(A.AshreyTitle, T.Ashrey);
+
+        const kdushaDesidra = new SpanModel(A.KdushaDesidraTitle);
+
+        if (dayInfo.isTachanunDay(this.getNusach())) {
+            kdushaDesidra.add(this.P('Psalm20'));
+        }
+
+        if (!dayInfo.isTishaBeav) {
+            kdushaDesidra.add(T.UvaLetzion);
+        }
+
+        kdushaDesidra.add(T.VeataKadosh1, T.VeataKadosh2);
+        this.items.push(kdushaDesidra);
+
+        const dayVerse = this.addDayPsalms();
+
+        if (hasMussaf) {
+            dayVerse.add(H.getHalfKadish(dayInfo));
+
+            await this.addShmoneEsre(Prayer.Mussaf);
+        }
+
+        this.addFullKadish();
+
+        this.addSpan(A.PrayerEndingTitle, this.ctx.baladi.KtoretHasamim2, T.PitumHaktoret1, T.PitumHaktoret2, T.KavehElHashemEnding);
+
+        this.addSpanParagraphs(A.KadishDerabananTitle, [new ParagraphModel(this.ctx.baladi.RabbiHananya), ...H.getKadishDerabanan(dayInfo, false)]);
+
+        const aleinu = new SpanModel(A.AleinuLeshabeachTitle, T.Barchu, T.AleinuLeshabeach, this.ctx.nusachText('AfterAleinu'));
+        aleinu.add(this.getSynagogueVerse(A.LeavingSynagogueInstruction, 9));
+        this.items.push(aleinu);
+
+        this.addKinnot(kinnot.atEnd);
+
+        this.throwIfNotFullyHandled();
+    }
+
+    /** The psalm of the day, those of special days, and what's said after them every day. */
+    private addDayPsalms(): SpanModel {
+        const dayInfo = this.dayInfo;
+        const span = new SpanModel(this.A.DayVerseTitle);
+
+        const ofWeekday: Partial<Record<DayOfWeek, number>> = {
+            [DayOfWeek.Sunday]: 24,
+            [DayOfWeek.Monday]: 48,
+            [DayOfWeek.Tuesday]: 82,
+            [DayOfWeek.Wednesday]: 94,
+            [DayOfWeek.Thursday]: 81,
+            [DayOfWeek.Friday]: 93,
+        };
+        const psalms = [ofWeekday[dayInfo.dayOfWeek as DayOfWeek]];
+
+        if (dayInfo.jewishCalendar.isRoshChodesh()) {
+            psalms.push(98, 99);
+        }
+
+        if (dayInfo.jewishCalendar.isChanukah()) {
+            psalms.push(30);
+        } else if (dayInfo.yomTov === JewishCalendar.FAST_OF_ESTHER) {
+            psalms.push(22);
+        } else if (dayInfo.teanit || dayInfo.yomTov === JewishCalendar.PURIM) {
+            psalms.push(83);
+        }
+
+        span.add(...psalms.filter((n) => n !== undefined).map((n) => this.P(`Psalm${n}`)));
+
+        for (const [title, psalm] of [
+            [this.A.InMourningHouseTitle, 49],
+            [this.A.InGroomHouseTitle, 45],
+        ] as const) {
+            const paragraph = new ParagraphModel(title, this.P(`Psalm${psalm}`));
+            paragraph.isCollapsible = true;
+            span.add(paragraph);
+        }
+
+        span.add(this.P('Psalm25'), this.ctx.nusachText('AfterDayVerse'));
+
+        this.items.push(span);
+        return span;
+    }
+
+    /** The partial Hallel starts Psalm 118 at מן המצר, and leaves out Psalm 117. */
+    protected addHallelLastPsalms(hallel: SpanModel, hallelMode: HallelMode): void {
+        if (hallelMode === HallelMode.Full) {
+            super.addHallelLastPsalms(hallel, hallelMode);
+            return;
+        }
+
+        const psalm = this.P('Psalm118');
+        const start = psalm.search(MIN_HAMETZAR);
+        hallel.add(substring(psalm, start, HALLEL_DOUBLED_VERSES - start));
     }
 
     protected addTorahBookGadlu(_span: SpanModel): void {}
@@ -133,7 +274,7 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
             tachanun.add(new ParagraphModel(this.getNefilatApayimTitle(), this.H.getNefilatApayim(this.getNusach())));
 
             if (dayInfo.aseretYameyTshuva) {
-                this.addAvinuMalkenu();
+                tachanun.add(new ParagraphModel(this.A.AvinuMalkenuTitle, T.AvinuMalkenu1));
             }
 
             if (isBH) {
@@ -151,22 +292,20 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
             this.items.push(tachanun);
 
             return tachanun;
-        } else if (this.getHallelMode() === HallelMode.None) {
-            const noTachanun = new SpanModel(this.A.AfterHazarahTitle, this.ctx.edot.NoTachanunText);
-            this.items.push(noTachanun);
-            return noTachanun;
         }
 
         return null;
     }
 
-    protected addAvinuMalkenu(): void {
-        this.addSpan(this.A.AvinuMalkenuTitle, this.T.AvinuMalkenu1);
-    }
+    /** Said whenever the Torah is read: one text on days with Tachanun, another on the rest. */
+    protected addPreTorahBookVerses(span: SpanModel): void {
+        const B = this.ctx.baladi;
 
-    protected addPreTorahBookHotzaaNoTachanun(span: SpanModel): void {
-        const isRochChodeshOrCholHaMoed = this.dayInfo.yomTov === JewishCalendar.ROSH_CHODESH || this.dayInfo.isCholHamoed;
-        span.add(csFormat(this.ctx.edot.PreSTNoTachanun, isRochChodeshOrCholHaMoed ? NEW_LINE + this.ctx.baladi.PreSTNoTachanunWithMussaf : ''));
+        if (this.dayInfo.isTachanunDay(this.getNusach())) {
+            span.add(this.T.PreST);
+        } else {
+            span.add(csFormat(B.PreSTNoTachanun, isMussafDay(this.dayInfo) ? NEW_LINE + B.PreSTNoTachanunWithMussaf : ''));
+        }
     }
 
     protected addTextBeforeTorahReading(span: SpanModel): void {

@@ -11,6 +11,9 @@ import { SpansPrayerBase } from '../PrayerBase';
 import { isMussafDay, isTfillinDay, shouldSayLeDavid } from '../PrayersHelper';
 import { ShmoneEsreBase } from '../shmone-esre';
 
+/** Where the verses said twice (אודך) start in Psalm 118. */
+export const HALLEL_DOUBLED_VERSES = 1032;
+
 export enum HallelMode {
     None,
     Partial,
@@ -395,9 +398,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
 
         hallel.add(substring(P('Psalm116'), 622));
 
-        hallel.add(P('Psalm117'));
-
-        hallel.add(substring(P('Psalm118'), 0, 1032));
+        this.addHallelLastPsalms(hallel, hallelMode);
 
         hallel.add(this.T.HallelEnding1, this.T.HallelEnding2, this.T.HallelEnding3);
 
@@ -408,6 +409,13 @@ export abstract class ShacharitBase extends SpansPrayerBase {
         this.items.push(hallel);
 
         return hallel;
+    }
+
+    /** Psalms 117 and 118, up to the verses said twice. */
+    protected addHallelLastPsalms(hallel: SpanModel, _hallelMode: HallelMode): void {
+        hallel.add(this.P('Psalm117'));
+
+        hallel.add(substring(this.P('Psalm118'), 0, HALLEL_DOUBLED_VERSES));
     }
 
     protected getHallelMode(): HallelMode {
@@ -579,6 +587,35 @@ export abstract class ShacharitBase extends SpansPrayerBase {
         const span = new SpanModel(this.A.TorahBookHotzaaTitle);
         this.items.push(span);
 
+        this.addPreTorahBookVerses(span);
+
+        this.addAronKodeshOpeningText(span);
+
+        this.addTorahBookGadlu(span);
+
+        span.add(this.T.TorahBookWalking);
+
+        this.addTextBeforeTorahReading(span);
+
+        span.add(this.T.BarchuTorah);
+        span.add(this.T.BrachaBeforeTorah);
+        span.add(this.T.BrachaAfterTorah);
+
+        this.addTorahReadingText(span);
+
+        // חצי קדיש
+        span.add(this.H.getHalfKadish(dayInfo));
+
+        this.addTextAfterTorahReading(span);
+
+        return true;
+    }
+
+    /** What's said as the ark is opened, on Mondays and Thursdays. */
+    protected addPreTorahBookVerses(span: SpanModel): void {
+        const jc = this.dayInfo.jewishCalendar;
+        const yomTov = () => this.dayInfo.yomTov;
+
         if (this.isMondayOrThursday()) {
             const isInIsrael = jc.getInIsrael();
 
@@ -612,27 +649,6 @@ export abstract class ShacharitBase extends SpansPrayerBase {
                 jc.setInIsrael(isInIsrael);
             }
         }
-
-        this.addAronKodeshOpeningText(span);
-
-        this.addTorahBookGadlu(span);
-
-        span.add(this.T.TorahBookWalking);
-
-        this.addTextBeforeTorahReading(span);
-
-        span.add(this.T.BarchuTorah);
-        span.add(this.T.BrachaBeforeTorah);
-        span.add(this.T.BrachaAfterTorah);
-
-        this.addTorahReadingText(span);
-
-        // חצי קדיש
-        span.add(this.H.getHalfKadish(dayInfo));
-
-        this.addTextAfterTorahReading(span);
-
-        return true;
     }
 
     protected addTorahBookGadlu(span: SpanModel): void {
