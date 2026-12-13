@@ -39,7 +39,7 @@ export const prayerTextRecipe = defineRecipe({
     className: 'prayer-text',
     base: {
         fontFamily: 'prayer',
-        // Segoe UI's semilight face, as in the Xamarin app.
+        // As light as the Xamarin app's text (Segoe UI Semilight).
         fontWeight: '350',
         lineHeight: '1.5',
         whiteSpace: 'pre-line',

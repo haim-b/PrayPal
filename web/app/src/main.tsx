@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import 'core-js/proposals/explicit-resource-management';
 import '@fontsource/assistant';
 import '@fontsource-variable/noto-sans-hebrew';
+import './assets/fonts/praypal-hebrew.css';
 import './i18n';
 
 import { StrictMode } from 'react';

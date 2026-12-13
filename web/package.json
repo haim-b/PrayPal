@@ -25,6 +25,8 @@
     "kiddush-levanah": "tsx tools/kiddush-levanah-import.ts",
     "eicha": "tsx tools/eicha-from-sefaria.ts",
     "baladi": "tsx tools/baladi-from-yadmeir.ts",
+    "kamatz-katan": "tsx tools/kamatz-katan.ts",
+    "kamatz-katan-font": "python3 tools/kamatz-katan-font.py",
     "golden": "dotnet run --project ../Tests/PrayPal.GoldenExporter -c Release -- packages/content/golden",
     "theme:types": "chakra typegen app/src/theme/system.ts",
     "postinstall": "npm run theme:types"

@@ -1,0 +1,13 @@
+/*
+ * The prayer text's Hebrew: Noto Sans Hebrew with a clearer kamatz katan and chataf kamatz (built by
+ * tools/kamatz-katan-font.py).
+ * Other characters come from Noto Sans Hebrew itself.
+ */
+@font-face {
+    font-family: 'PrayPal Hebrew';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('./praypal-hebrew.woff2') format('woff2-variations');
+    unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}

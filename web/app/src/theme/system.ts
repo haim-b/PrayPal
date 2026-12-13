@@ -65,9 +65,9 @@ const config = defineConfig({
             fonts: {
                 heading: { value: "'Assistant', system-ui, sans-serif" },
                 body: { value: "'Assistant', system-ui, sans-serif" },
-                // Segoe UI where the system has it (it can't be bundled), and the bundled Noto Sans Hebrew, which looks
-                // much the same, everywhere else. Both render te'amim; many Hebrew fonts break words that carry them.
-                prayer: { value: "'Segoe UI', 'Noto Sans Hebrew Variable', 'Noto Sans Hebrew', sans-serif" },
+                // Noto Sans Hebrew, with a kamatz katan and a chataf kamatz that are easy to tell from a regular kamatz.
+                // It renders te'amim; many Hebrew fonts break words that carry them.
+                prayer: { value: "'PrayPal Hebrew', 'Noto Sans Hebrew Variable', 'Noto Sans Hebrew', sans-serif" },
             },
             sizes: {
                 /** The width of a page's content on wide screens. */

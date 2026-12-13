@@ -1,7 +1,7 @@
 /**
  * Imports Megillat Eicha (Lamentations), read in Arvit on Tisha B'Av (issue #57).
  *
- *   npm run eicha          (from web/; needs network)
+ *   npm run eicha          (from web/; needs network; then npm run kamatz-katan)
  *
  * Output (committed): packages/content/src/texts/Lamentations.json, like the Torah books' texts: one entry per
  * chapter ("Chapter1"…), its verses separated by "&", pointed and with cantillation, a ketiv followed by its qere in
@@ -48,8 +48,6 @@ function toVerse(html: string): string {
             .replace(/[\u2009\u00A0]/g, ' ')
             // God's name as the Torah texts write it, without the holam.
             .replace(new RegExp(`(י${MARK}ה)\\u05B9(?=${MARK}ו${MARK}ה)`, 'g'), '$1')
-            // The Torah texts have no qamatz katan.
-            .replace(/\u05C7/g, '\u05B8')
             .replace(/\s+/g, ' ')
             .trim()
     );
