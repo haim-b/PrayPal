@@ -1,4 +1,4 @@
-package com.haim.praypal.next;
+package com.prai.praypal;
 
 import android.Manifest;
 import com.getcapacitor.Plugin;

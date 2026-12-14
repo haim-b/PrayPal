@@ -1,4 +1,4 @@
-package com.haim.praypal.next;
+package com.prai.praypal;
 
 import android.content.Context;
 import android.hardware.GeomagneticField;

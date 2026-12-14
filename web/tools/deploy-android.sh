@@ -8,7 +8,7 @@
 set -euo pipefail
 
 WEB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_ID="com.haim.praypal.next"
+APP_ID="com.prai.praypal"
 TARGET="${TARGET:-phone}"
 
 export JAVA_HOME="${JAVA_HOME:-$HOME/.local/share/jdk-21}"

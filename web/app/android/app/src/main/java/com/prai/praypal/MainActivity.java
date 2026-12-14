@@ -1,4 +1,4 @@
-package com.haim.praypal.next;
+package com.prai.praypal;
 
 import android.os.Bundle;
 import android.webkit.WebView;
