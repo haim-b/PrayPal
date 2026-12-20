@@ -33,10 +33,16 @@ export interface PlainParagraph {
 }
 
 /**
- * Generates `textName` in `nusach` for `now`, and returns its paragraphs as plain text. A notice the document ends
- * with (as on fast days) is ignored, since the content is built by then.
+ * Generates `textName` (with its text `parameter`, if it takes one) in `nusach` for `now`, and returns its paragraphs
+ * as plain text. A notice the document ends with (as on fast days) is ignored, since the content is built by then.
  */
-export async function generatePlain(textName: string, nusach: Nusach, now: Date, inIsrael = true): Promise<PlainParagraph[]> {
+export async function generatePlain(
+    textName: string,
+    nusach: Nusach,
+    now: Date,
+    inIsrael = true,
+    parameter?: string,
+): Promise<PlainParagraph[]> {
     const ctx = new ContentContext(
         {
             PrayersSfard,
@@ -65,7 +71,7 @@ export async function generatePlain(textName: string, nusach: Nusach, now: Date,
     if (!entry) {
         throw new Error(`No ${textName} for ${Nusach[nusach]}.`);
     }
-    const document = entry.create(ctx) as PrayerBase<SpanModel | ParagraphModel>;
+    const document = entry.create(ctx, parameter) as PrayerBase<SpanModel | ParagraphModel>;
 
     try {
         await document.create(new DayJewishInfo(createJewishCalendar(now, inIsrael)));

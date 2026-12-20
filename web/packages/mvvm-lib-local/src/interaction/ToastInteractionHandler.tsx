@@ -74,6 +74,7 @@ export const ToastInteractionHandler = observer(
     const shownIds = useRef(new Set<number>());
     /** Shown and not yet closed for room, oldest first. */
     const visibleIds = useRef<number[]>([]);
+    const offset = isContained ? '0.75rem' : '4.5rem'; // 52px + 20px
     /** fe's `ToastMessage` timing and corner. */
     const toaster = useMemo(
       () =>
@@ -82,9 +83,9 @@ export const ToastInteractionHandler = observer(
           duration: 6000,
           removeDelay: 500, // the slide-out in the toast recipe
           pauseOnPageIdle: true,
-          offsets: isContained ? '0.75rem' : '4.5rem', // 52px + 20px
+          offsets: offset,
         }),
-      [toasterPlacement, isContained]
+      [toasterPlacement, offset]
     );
     const maxVisible = MAX_VISIBLE_TOASTS[size];
 
@@ -128,8 +129,10 @@ export const ToastInteractionHandler = observer(
       }
     }, [pendingRequests, interactionManager, toaster, maxVisible]);
 
+    // The group is pinned only on its placement's side and the toasts are positioned in it, so without the other
+    // side it has no width, and a full-width toast shrinks to its border: a thin line on the screen.
     const toasts = (
-      <Toaster toaster={toaster}>
+      <Toaster toaster={toaster} insetInline={offset}>
         {(toast) => (
           <ToastContent
             request={toast.meta?.request as InteractionRequest}
@@ -169,7 +172,13 @@ const ToastContent = ({ request, icons, size, source, marker, onDismiss, onRespo
   const isCompact = size === 'compact';
 
   return (
-    <Toast.Root onClick={onDismiss} size={size} source={source} data-testid={marker ? 'replay-toast' : undefined}>
+    <Toast.Root
+      onClick={onDismiss}
+      size={size}
+      source={source}
+      maxW={isCompact ? 'xs' : 'sm'}
+      data-testid={marker ? 'replay-toast' : undefined}
+    >
       {notification && <LevelIndicator notification={notification} icons={icons} />}
       <Flex
         align="center"

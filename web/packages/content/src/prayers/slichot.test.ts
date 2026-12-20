@@ -50,7 +50,6 @@ describe('Slichot', () => {
 
     it('have every holam written out', () => {
         const text = Object.values(Slichot).join('\n');
-        expect(text).not.toContain('ֺ');
         // The print habit of letting a shin's dot stand for the holam before it: שְׁלֹשׁ, not שְׁלשׁ.
         expect(plain(text)).toContain('שלש עשרה');
         expect(text).not.toMatch(/[ב-דז-טך-רת]ּ?ש[ְ-ׇּ]*ׁ/);

@@ -50,6 +50,8 @@ export type PrayerName = (typeof PrayerNames)[keyof typeof PrayerNames];
 export const BookNames = {
     IggerretHaramban: 'IggerretHaramban',
     Psalms: 'Psalms',
+    /** A book of the Torah, named by the text parameter (`Genesis`…`Deuteronomy`). */
+    Torah: 'Torah',
 } as const;
 export type BookName = (typeof BookNames)[keyof typeof BookNames];
 

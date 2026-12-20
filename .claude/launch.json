@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "wsl.exe",
+      "runtimeArgs": ["-d", "Ubuntu-24.04", "--cd", "/home/haim/code/PrayPal/web", "bash", "-ic", "npm run dev -w app -- --host"],
+      "port": 5173
+    }
+  ]
+}

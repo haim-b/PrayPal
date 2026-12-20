@@ -176,9 +176,9 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
         );
     }
 
-    /** Psalms lists its chapters as a grid of short titles (`UseCompactZoomedOutItems`). */
+    /** Psalms and the Torah's books list their chapters as a grid of short titles (`UseCompactZoomedOutItems`). */
     get useCompactJumpList(): boolean {
-        return this.textName === BookNames.Psalms;
+        return this.textName === BookNames.Psalms || this.textName === BookNames.Torah;
     }
 
     get initialAnchorId(): string | undefined {

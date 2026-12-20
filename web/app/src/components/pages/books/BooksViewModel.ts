@@ -26,6 +26,7 @@ export class BooksViewModel extends PaneViewModelBase {
         );
         this.items = [
             ListItemViewModel.action(t('TehillimTitle'), undefined, this.openCommand, openPage(AppRoutes.psalms, BookNames.Psalms)),
+            ListItemViewModel.action(t('BibleTitle'), undefined, this.openCommand, openPage(AppRoutes.bible, 'Bible')),
             ListItemViewModel.action(t('IgerretHarambanTitle'), undefined, this.openCommand, openText(BookNames.IggerretHaramban)),
         ];
     }

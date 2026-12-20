@@ -17,6 +17,7 @@ export * from './kiddush-levanah';
 export * from './other-texts';
 export * from './tfilat-haderech';
 export * from './psalms';
+export * from './torah-book';
 export * from './psalms-selection';
 export * from './meein-shalosh';
 export * from './registry';

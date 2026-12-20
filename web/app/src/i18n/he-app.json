@@ -54,5 +54,11 @@
   "MealStartedBeforeSunset": "לפני השקיעה ({0})",
   "MealStartedAfterSunset": "אחרי השקיעה ({0})",
   "ChanukahNightQuestionTitle": "לאיזה לילה ההדלקה?",
-  "ChanukahNightQuestionContent": "יש לבחור את הלילה שעבורו מדליקים."
+  "ChanukahNightQuestionContent": "יש לבחור את הלילה שעבורו מדליקים.",
+  "BibleTitle": "תנ״ך",
+  "GenesisTitle": "בראשית",
+  "ExodusTitle": "שמות",
+  "LeviticusTitle": "ויקרא",
+  "NumbersTitle": "במדבר",
+  "DeuteronomyTitle": "דברים"
 }

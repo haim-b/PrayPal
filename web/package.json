@@ -27,6 +27,7 @@
     "baladi": "tsx tools/baladi-from-yadmeir.ts",
     "kamatz-katan": "tsx tools/kamatz-katan.ts",
     "kamatz-katan-font": "python3 tools/kamatz-katan-font.py",
+    "holam-haser": "tsx tools/holam-haser.ts",
     "golden": "dotnet run --project ../Tests/PrayPal.GoldenExporter -c Release -- packages/content/golden",
     "theme:types": "chakra typegen app/src/theme/system.ts",
     "postinstall": "npm run theme:types"

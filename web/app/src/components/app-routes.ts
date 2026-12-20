@@ -11,6 +11,7 @@ export const AppRoutes = {
     /** `startAt`: the paragraph to open the text at (the Psalms chapter). */
     text: '/text/:textName/:textParam?/:startAt?',
     psalms: '/psalms',
+    bible: '/bible',
     meeinShalosh: '/meein-shalosh',
     calendar: '/calendar',
     prayerDirection: '/prayer-direction',

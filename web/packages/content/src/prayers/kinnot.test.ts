@@ -107,7 +107,6 @@ describe('Kinnot', () => {
     it('have their scholarly notes left out, and every holam written out', () => {
         const text = Object.values(Kinnot).join('\n');
         expect(text).not.toMatch(/^(סימן|מחבר)/m);
-        expect(text).not.toContain('ֺ');
         expect(text).not.toMatch(/[ב-דז-טך-רת]ּ?ש[ְ-ׇּ]*ׁ/);
         // An instruction for saying a kinnah stays.
         expect(text).toContain('את הקינה הבאה אומרים כשליל תשעה באב חל במוצאי שבת.');

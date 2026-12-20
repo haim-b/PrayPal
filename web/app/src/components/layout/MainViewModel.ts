@@ -5,6 +5,7 @@ import { t } from '../../i18n';
 import { SettingsManager } from '../../managers/settings/SettingsManager';
 import { AppRoutes } from '../app-routes';
 import { AboutViewModel } from '../pages/about/AboutViewModel';
+import { BibleViewModel } from '../pages/bible/BibleViewModel';
 import { BooksViewModel } from '../pages/books/BooksViewModel';
 import { CalendarViewModel } from '../pages/calendar/CalendarViewModel';
 import { MeeinShaloshViewModel } from '../pages/meein-shalosh/MeeinShaloshViewModel';
@@ -42,6 +43,7 @@ export class MainViewModel {
             viewModelType: TextReaderViewModel,
         },
         { title: t('TehillimTitle'), path: 'psalms', hidden: true, viewModelType: PsalmsSelectionViewModel },
+        { title: t('BibleTitle'), path: 'bible', hidden: true, viewModelType: BibleViewModel },
         { title: t('MeeinShaloshTitle'), path: 'meein-shalosh', hidden: true, viewModelType: MeeinShaloshViewModel },
         { title: t('CalendarTitle'), path: 'calendar', hidden: true, viewModelType: CalendarViewModel },
         { title: t('PrayingDirectionTitle'), path: 'prayer-direction', hidden: true, viewModelType: PrayerDirectionViewModel },

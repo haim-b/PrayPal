@@ -20,6 +20,7 @@ import type { PrayerBase } from './PrayerBase';
 import { PsalmsBook } from './psalms';
 import { ShacharitAshkenaz, ShacharitBaladi, ShacharitEdotHaMizrach, ShacharitSfard } from './shacharit';
 import { TfilatHaderech, TfilatHaderechBaladi } from './tfilat-haderech';
+import { TorahBook } from './torah-book';
 
 export interface DocumentEntry {
     readonly name: TextName;
@@ -56,7 +57,7 @@ function entry(
         create(ctx, parameter) {
             const doc = new type(ctx) as PrayerBase<never>;
             if (options.hasParameter) {
-                (doc as unknown as PsalmsBook).contentGenerationParameter = parameter;
+                (doc as unknown as { contentGenerationParameter?: string }).contentGenerationParameter = parameter;
             }
             return doc;
         },
@@ -93,6 +94,7 @@ export const documentRegistry: readonly DocumentEntry[] = [
     entry('KiddushLevanah', KiddushLevanahBaladi),
     entry('IggerretHaramban', IggerretHaramban),
     entry('Psalms', PsalmsBook, { hasParameter: true }),
+    entry('Torah', TorahBook, { hasParameter: true, needsTorah: true }),
 ];
 
 /** The document for a text name and nusach, or undefined if that nusach has none. */

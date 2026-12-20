@@ -4,9 +4,9 @@
  * Wikisource's text is licensed CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); the app credits it on
  * the About page.
  *
- * The niqqud is brought to the app's conventions: holam for vav (U+05BA) becomes a plain holam (U+05B9), which every
- * font draws; cantillation, meteg and paseq are dropped; a holam that print lets a shin's dot stand for is written
- * out. Afterwards `findSuspectWords` lists words with letters left without a vowel where one is expected, above all a
+ * The niqqud is brought to the app's conventions: holam for vav (U+05BA) becomes a plain holam (U+05B9), and
+ * `holam-haser.ts`, run after the import, marks the holam of every consonant vav by one rule; cantillation, meteg and
+ * paseq are dropped; a holam that print lets a shin's dot stand for is written out. Afterwards `findSuspectWords` lists words with letters left without a vowel where one is expected, above all a
  * bare vav after an unpointed letter (a missing holam or shuruk dot), for review.
  */
 

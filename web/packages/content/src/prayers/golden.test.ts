@@ -1,8 +1,8 @@
 /**
  * Golden tests: the TypeScript port must generate exactly what the Xamarin app generated.
  * The expected files come from Tests/PrayPal.GoldenExporter (`npm run golden`, needs the .NET SDK).
- * Line endings are normalized on both sides, and a kamatz katan counts as a kamatz (the Xamarin app's texts had almost
- * none marked); everything else must match.
+ * Line endings are normalized on both sides, a kamatz katan counts as a kamatz (the Xamarin app's texts had almost none
+ * marked), and the holam of a consonant vav counts as a holam (see `tools/holam-haser.ts`); everything else must match.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -57,7 +57,7 @@ interface GoldenFile {
     paragraphs: GoldenParagraph[];
 }
 
-const normalize = (s: string | null | undefined): string | null => (s === null || s === undefined ? null : s.replace(/\r\n?/g, '\n').replace(/\u05C7/g, '\u05B8'));
+const normalize = (s: string | null | undefined): string | null => (s === null || s === undefined ? null : s.replace(/\r\n?/g, '\n').replace(/\u05C7/g, '\u05B8').replace(/\u05BA/g, '\u05B9'));
 
 function readJson<T>(path: string): T {
     return JSON.parse(readFileSync(path, 'utf8')) as T;

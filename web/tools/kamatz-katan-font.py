@@ -5,16 +5,26 @@ tell from a regular kamatz. Both are pronounced "o".
     npm run kamatz-katan-font     (from web/; needs Python with fonttools and brotli: pip install fonttools brotli)
 
 Noto's own kamatz katan is a smaller kamatz. Here it is the regular kamatz with a longer and thicker stem, at every
-weight. The chataf kamatz gets the same stem, and keeps its bar and its sheva. Everything else in the font stays.
+weight. The chataf kamatz gets the same stem, and keeps its bar and its sheva.
+
+Then all the niqqud and te'amim are made larger and bolder, as in Segoe UI Semilight, which draws them far clearer than
+Noto does: dots grow most, bars and te'amim less. Each mark keeps its distance from its letter, and those below the
+letter come a little closer to it. The letters stay as they are.
+
+Last, some te'amim move to where Segoe puts them, which is where they go (ravia, kadma and azla over the letter's
+center, not its left edge), and the holam of a consonant vav (U+05BA, as in מִצְוֹת; see tools/holam-haser.ts) goes
+left of the vav, not over it.
 
 Output (committed): app/src/assets/fonts/praypal-hebrew.woff2, under the font's own license (OFL, beside it), which asks
 nothing more of a changed copy than to keep it.
 """
 
+import copy
 import shutil
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.tables import otTables
 
 WEB = Path(__file__).resolve().parent.parent
 PACKAGE = WEB / "node_modules/@fontsource-variable/noto-sans-hebrew"
@@ -29,6 +39,38 @@ CHATAF_KAMATZ = 0x05B3
 # The stem against the regular kamatz's.
 STEM_LENGTH = 2.0
 STEM_THICKNESS = 1.85
+
+# The niqqud and te'amim, against Noto's. A part of a mark (a contour) narrower than SMALL along an axis, such as a dot
+# or a bar's thickness, grows by DOT along it; a longer one, such as a bar's length or a ta'am, by LONG. The space
+# between a mark's parts grows as its parts do. Segoe UI Semilight's dots are 1.75 times Noto's.
+MARK_DOT = 1.75
+MARK_LONG = 1.45
+MARK_SMALL = 70  # in units of an em of 1000
+# How much closer the marks below the letter come to it, in units of an em of 1000.
+MARK_RAISE = 20
+# The marks' code points: the te'amim and the niqqud, without the letter-like signs among them (maqaf, paseq, sof
+# pasuq, nun hafukha). Other glyphs the font marks as marks (their forms in ligatures) are changed too.
+MARKS = [*range(0x0591, 0x05BE), 0x05BF, 0x05C1, 0x05C2, 0x05C4, 0x05C5, 0x05C7]
+
+# Where the te'amim above the letter go. Noto puts these at the letter's left edge, as if they came after it, or past
+# its edges: centered over the letter go ravia, kadma (and azla, its twin) and geresh, as in Segoe UI Semilight; at its
+# right edge, before it, geresh muqdam and telisha gedola, as in Segoe. Segol (segolta), telisha ketana and zarka
+# (U+05AE, zinor), which come after the letter, stand over its left half rather than half or wholly past it, as Noto
+# and Segoe have them.
+ABOVE_CENTER = [0x0597, 0x05A8, 0x059C]
+ABOVE_LEFT_INSIDE = [0x0592, 0x05A9, 0x05AE]
+ABOVE_RIGHT = [0x059D, 0x05A0]
+# The two te'amim Noto has, by where they go: one at the letter's center, one at its left edge.
+ABOVE_CENTER_SAMPLE = 0x05AB
+ABOVE_LEFT_SAMPLE = 0x0599
+# How far past the letter's right edge a ta'am there ends, in units of an em of 1000. It stands mostly over the letter,
+# as in Segoe, so that it doesn't reach the letter before.
+EDGE_OUTSIDE = 10
+# The holam of a consonant vav (U+05BA, as in מִצְוֹת): left of the vav, not over it as the holam male is. Its dot ends
+# this far before the vav, in units of an em of 1000.
+VAV = 0x05D5
+HOLAM_HASER = 0x05BA
+HOLAM_HASER_GAP = 10
 
 # The kamatz's outline, also the first one of the chataf kamatz's three: the stem's left end and right end, then the bar around it.
 #   0 ─ 7   the stem's bottom (left, right)
@@ -95,6 +137,8 @@ def main():
     gvar.variations[katan] = variations
 
     reshape_chataf(glyf, gvar, cmap[CHATAF_KAMATZ])
+    enlarge_marks(font)
+    place_marks(font)
 
     for record in font["name"].names:
         text = record.toUnicode()
@@ -125,6 +169,179 @@ def reshape_chataf(glyf, gvar, name):
     glyph.coordinates = type(glyph.coordinates)(reshape(points[:8], 0) + points[8:])
     glyph.recalcBounds(glyf)
     print(f"Chataf {list(glyph.coordinates)[:8]}")
+
+
+def enlarge_marks(font):
+    """Makes the niqqud and te'amim larger, in place, at every weight."""
+    glyf, gvar = font["glyf"], font["gvar"]
+    unit = font["head"].unitsPerEm / 1000
+    cmap = font.getBestCmap()
+    names = {cmap[c] for c in MARKS if c in cmap}
+    if "GDEF" in font and font["GDEF"].table.GlyphClassDef:
+        names |= {n for n, c in font["GDEF"].table.GlyphClassDef.classDefs.items() if c == 3}
+    # Marks of other scripts (the Latin ones the font has) stay.
+    names -= {g for c, g in cmap.items() if not 0x0591 <= c <= 0x05C7}
+
+    changed = 0
+    for name in sorted(names):
+        glyph = glyf[name]
+        if glyph.isComposite():
+            raise SystemExit(f"{name} is made of other glyphs, which this script doesn't change.")
+        if glyph.numberOfContours <= 0:
+            continue
+        points = list(glyph.coordinates)
+        ends = list(glyph.endPtsOfContours)
+        plan = mark_plan(points, ends, unit)
+        new = enlarge(points, ends, unit, plan)
+
+        # The other weights: each one's outline enlarged as the default one is, kept as its change from the new default.
+        for variation in gvar.variations.get(name, []):
+            deltas = fill(variation, glyph)
+            other = [(x + dx, y + dy) for (x, y), (dx, dy) in zip(points, deltas)]
+            moved = enlarge(other, ends, unit, plan)
+            variation.coordinates = [(round(a - c), round(b - d)) for (a, b), (c, d) in zip(moved, new)] + [
+                (round(x), round(y)) for x, y in deltas[len(points):]
+            ]
+        glyph.coordinates = type(glyph.coordinates)([(round(x), round(y)) for x, y in new])
+        glyph.recalcBounds(glyf)
+        advance, _ = font["hmtx"][name]
+        font["hmtx"][name] = (advance, glyph.xMin)
+        changed += 1
+    print(f"Marks  {changed} enlarged")
+
+
+def place_marks(font):
+    """Moves the te'amim above the letter to their places (see ABOVE_CENTER), and the holam of a consonant vav to its."""
+    glyf = font["glyf"]
+    unit = font["head"].unitsPerEm / 1000
+    cmap = font.getBestCmap()
+    lookups = mark_lookups(font)
+    center = next(s for s in lookups if cmap[ABOVE_CENTER_SAMPLE] in s.MarkCoverage.glyphs)
+    left = next(s for s in lookups if cmap[ABOVE_LEFT_SAMPLE] in s.MarkCoverage.glyphs)
+
+    def mark_box(code):
+        glyph = glyf[cmap[code]]
+        return glyph.xMin, glyph.xMax
+
+    # A mark's anchor is where it meets the letter's: its center over the letter's center, its right end at the
+    # letter's right edge, or its left end at the letter's left edge.
+    right = add_class(center, lambda name, anchor: glyf[name].xMax + EDGE_OUTSIDE * unit)
+    left_inside = add_class(center, lambda name, anchor: glyf[name].xMin)
+    for code in ABOVE_CENTER:
+        x0, x1 = mark_box(code)
+        move_mark(font, lookups, center, 0, cmap[code], (x0 + x1) / 2)
+    for code in ABOVE_RIGHT:
+        move_mark(font, lookups, center, right, cmap[code], mark_box(code)[1])
+    for code in ABOVE_LEFT_INSIDE:
+        move_mark(font, lookups, center, left_inside, cmap[code], mark_box(code)[0])
+
+    # The holam haser keeps its anchor; the vav's moves so the dot ends HOLAM_HASER_GAP before the vav's left side.
+    haser, vav = cmap[HOLAM_HASER], cmap[VAV]
+    record = left.MarkArray.MarkRecord[left.MarkCoverage.glyphs.index(haser)]
+    dot_right = record.MarkAnchor.XCoordinate - glyf[haser].xMax
+    beside = add_class(
+        left, lambda name, anchor: glyf[vav].xMin - HOLAM_HASER_GAP * unit + dot_right if name == vav else anchor.XCoordinate
+    )
+    move_mark(font, lookups, left, beside, haser, record.MarkAnchor.XCoordinate)
+    print(f"Places {len(ABOVE_CENTER) + len(ABOVE_RIGHT) + len(ABOVE_LEFT_INSIDE) + 1} marks moved")
+
+
+def mark_lookups(font):
+    """The mark-to-base subtables of the font's 'mark' feature."""
+    gpos = font["GPOS"].table
+    found = []
+    for record in gpos.FeatureList.FeatureRecord:
+        if record.FeatureTag != "mark":
+            continue
+        for index in record.Feature.LookupListIndex:
+            lookup = gpos.LookupList.Lookup[index]
+            for table in lookup.SubTable:
+                kind = lookup.LookupType
+                if kind == 9:
+                    kind, table = table.ExtensionLookupType, table.ExtSubTable
+                if kind == 4 and table not in found:
+                    found.append(table)
+    return found
+
+
+def add_class(table, x_of):
+    """Adds a mark class to a mark-to-base subtable: each letter's anchor for it is a copy of its first class's, at x_of."""
+    for name, record in zip(table.BaseCoverage.glyphs, table.BaseArray.BaseRecord):
+        anchor = copy.deepcopy(record.BaseAnchor[0])
+        if anchor is not None:
+            anchor.XCoordinate = round(x_of(name, anchor))
+        record.BaseAnchor.append(anchor)
+    table.ClassCount += 1
+    return table.ClassCount - 1
+
+
+def move_mark(font, tables, target, mark_class, name, x):
+    """Takes the mark out of every subtable it is in, and puts it in target's mark_class, its anchor at x."""
+    anchor = None
+    for table in tables:
+        glyphs = table.MarkCoverage.glyphs
+        if name in glyphs:
+            index = glyphs.index(name)
+            anchor = anchor or table.MarkArray.MarkRecord[index].MarkAnchor
+            del glyphs[index]
+            del table.MarkArray.MarkRecord[index]
+            table.MarkArray.MarkCount -= 1
+    if anchor is None:
+        raise SystemExit(f"{name} isn't placed over letters in this font.")
+    anchor = copy.deepcopy(anchor)
+    anchor.XCoordinate = round(x)
+    record = otTables.MarkRecord()
+    record.Class, record.MarkAnchor = mark_class, anchor
+    marks = list(zip(target.MarkCoverage.glyphs, target.MarkArray.MarkRecord)) + [(name, record)]
+    marks.sort(key=lambda m: font.getGlyphID(m[0]))
+    target.MarkCoverage.glyphs = [m[0] for m in marks]
+    target.MarkArray.MarkRecord = [m[1] for m in marks]
+    target.MarkArray.MarkCount = len(marks)
+
+
+def contours(ends):
+    start = 0
+    for end in ends:
+        yield range(start, end + 1)
+        start = end + 1
+
+
+def box(points):
+    xs, ys = [x for x, _ in points], [y for _, y in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def mark_plan(points, ends, unit):
+    """Where the mark is against its letter (below, above or inside), and how much each of its contours grows along x and y."""
+    _, bottom, _, top = box(points)
+    where = "below" if top <= 0 else "above" if bottom >= 400 * unit else "inside"
+    scales = []
+    for part in contours(ends):
+        x0, y0, x1, y1 = box([points[i] for i in part])
+        scales.append(tuple(MARK_DOT if size < MARK_SMALL * unit else MARK_LONG for size in (x1 - x0, y1 - y0)))
+    return where, scales
+
+
+def enlarge(points, ends, unit, plan):
+    """The mark's points, enlarged by plan around the side that faces the letter."""
+    where, scales = plan
+    x0, y0, x1, y1 = box(points)
+    ax = (x0 + x1) / 2
+    ay = {"below": y1, "above": y0, "inside": (y0 + y1) / 2}[where]
+    out = list(points)
+    for part, (sx, sy) in zip(contours(ends), scales):
+        px0, py0, px1, py1 = box([points[i] for i in part])
+        cx, cy = (px0 + px1) / 2, (py0 + py1) / 2
+        nx, ny = ax + (cx - ax) * MARK_LONG, ay + (cy - ay) * MARK_LONG
+        for i in part:
+            x, y = points[i]
+            out[i] = (nx + (x - cx) * sx, ny + (y - cy) * sy)
+
+    # Back against the letter: the same distance from it (a little closer below it), and the same center.
+    nx0, ny0, nx1, ny1 = box(out)
+    dx = ax - (nx0 + nx1) / 2
+    dy = {"below": y1 + MARK_RAISE * unit - ny1, "above": y0 - ny0, "inside": (y0 + y1 - ny0 - ny1) / 2}[where]
+    return [(x + dx, y + dy) for x, y in out]
 
 
 def bar_center(deltas):

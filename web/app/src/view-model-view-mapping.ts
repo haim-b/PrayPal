@@ -1,6 +1,8 @@
 import { COMMON_VIEW_MODEL_TO_VIEW_LIST, type ViewModelMapping } from 'mvvm-lib-local';
 import { AboutView } from './components/pages/about/AboutView';
 import { AboutViewModel } from './components/pages/about/AboutViewModel';
+import { BibleView } from './components/pages/bible/BibleView';
+import { BibleViewModel } from './components/pages/bible/BibleViewModel';
 import { BooksView } from './components/pages/books/BooksView';
 import { BooksViewModel } from './components/pages/books/BooksViewModel';
 import { CalendarView } from './components/pages/calendar/CalendarView';
@@ -39,6 +41,7 @@ export const VIEW_MODEL_VIEW_MAP: readonly ViewModelMapping[] = [
     { viewModel: TextReaderViewModel, component: TextReaderView },
     { viewModel: TefillinMirrorViewModel, component: TefillinMirrorView },
     { viewModel: PsalmsSelectionViewModel, component: PsalmsSelectionView },
+    { viewModel: BibleViewModel, component: BibleView },
     { viewModel: MeeinShaloshViewModel, component: MeeinShaloshView },
     { viewModel: CalendarViewModel, component: CalendarView },
     { viewModel: PrayerDirectionViewModel, component: PrayerDirectionView },
