@@ -240,6 +240,8 @@ const config = defineConfig({
                     },
                     // The start-side strip with the level's icon (`ToastInteractionHandler`).
                     indicator: {
+                        // Chakra's own indicator is a 20px box; this one is a full-height strip around its icon.
+                        boxSize: 'auto',
                         alignSelf: 'stretch',
                         display: 'flex',
                         alignItems: 'center',
