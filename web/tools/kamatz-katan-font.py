@@ -8,7 +8,7 @@ Noto's own kamatz katan is a smaller kamatz. Here it is the regular kamatz with 
 weight. The chataf kamatz gets the same stem, and keeps its bar and its sheva.
 
 Then all the niqqud and te'amim are made larger and bolder, as in Segoe UI Semilight, which draws them far clearer than
-Noto does: dots grow most, bars and te'amim less. Each mark keeps its distance from its letter, and those below the
+Noto does: dots grow most, bars less, and the niqqud less than the te'amim. Each mark keeps its distance from its letter, and those below the
 letter come a little closer to it. The letters stay as they are.
 
 Last, some te'amim move to where Segoe puts them, which is where they go (ravia, kadma and azla over the letter's
@@ -42,15 +42,18 @@ STEM_THICKNESS = 1.85
 
 # The niqqud and te'amim, against Noto's. A part of a mark (a contour) narrower than SMALL along an axis, such as a dot
 # or a bar's thickness, grows by DOT along it; a longer one, such as a bar's length or a ta'am, by LONG. The space
-# between a mark's parts grows as its parts do. Segoe UI Semilight's dots are 1.75 times Noto's.
-MARK_DOT = 1.75
-MARK_LONG = 1.45
+# between a mark's parts grows as its parts do. The te'amim's dots are 1.75 times Noto's, as Segoe UI Semilight's are;
+# the niqqud grows 15% less than the te'amim, so it doesn't weigh on the letters.
+TEAMIM_DOT, TEAMIM_LONG = 1.75, 1.45
+NIQQUD_DOT, NIQQUD_LONG = 1.49, 1.23
 MARK_SMALL = 70  # in units of an em of 1000
 # How much closer the marks below the letter come to it, in units of an em of 1000.
 MARK_RAISE = 20
 # The marks' code points: the te'amim and the niqqud, without the letter-like signs among them (maqaf, paseq, sof
 # pasuq, nun hafukha). Other glyphs the font marks as marks (their forms in ligatures) are changed too.
 MARKS = [*range(0x0591, 0x05BE), 0x05BF, 0x05C1, 0x05C2, 0x05C4, 0x05C5, 0x05C7]
+# The niqqud among them: the vowels, the dagesh, and the shin's and sin's dots.
+NIQQUD = [*range(0x05B0, 0x05BD), 0x05C1, 0x05C2, 0x05C7]
 
 # Where the te'amim above the letter go. Noto puts these at the letter's left edge, as if they came after it, or past
 # its edges: centered over the letter go ravia, kadma (and azla, its twin) and geresh, as in Segoe UI Semilight; at its
@@ -181,6 +184,8 @@ def enlarge_marks(font):
         names |= {n for n, c in font["GDEF"].table.GlyphClassDef.classDefs.items() if c == 3}
     # Marks of other scripts (the Latin ones the font has) stay.
     names -= {g for c, g in cmap.items() if not 0x0591 <= c <= 0x05C7}
+    # By how a glyph's name starts: a chataf joined with a meteg (uni05B2200D05BD) is niqqud too.
+    niqqud = tuple(cmap[c] for c in NIQQUD if c in cmap)
 
     changed = 0
     for name in sorted(names):
@@ -191,7 +196,8 @@ def enlarge_marks(font):
             continue
         points = list(glyph.coordinates)
         ends = list(glyph.endPtsOfContours)
-        plan = mark_plan(points, ends, unit)
+        dot, long = (NIQQUD_DOT, NIQQUD_LONG) if name.startswith(niqqud) else (TEAMIM_DOT, TEAMIM_LONG)
+        plan = mark_plan(points, ends, unit, dot, long)
         new = enlarge(points, ends, unit, plan)
 
         # The other weights: each one's outline enlarged as the default one is, kept as its change from the new default.
@@ -311,20 +317,21 @@ def box(points):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def mark_plan(points, ends, unit):
-    """Where the mark is against its letter (below, above or inside), and how much each of its contours grows along x and y."""
+def mark_plan(points, ends, unit, dot, long):
+    """Where the mark is against its letter (below, above or inside), how much each of its contours grows along x and y, and
+    how much the space between them does."""
     _, bottom, _, top = box(points)
     where = "below" if top <= 0 else "above" if bottom >= 400 * unit else "inside"
     scales = []
     for part in contours(ends):
         x0, y0, x1, y1 = box([points[i] for i in part])
-        scales.append(tuple(MARK_DOT if size < MARK_SMALL * unit else MARK_LONG for size in (x1 - x0, y1 - y0)))
-    return where, scales
+        scales.append(tuple(dot if size < MARK_SMALL * unit else long for size in (x1 - x0, y1 - y0)))
+    return where, scales, long
 
 
 def enlarge(points, ends, unit, plan):
     """The mark's points, enlarged by plan around the side that faces the letter."""
-    where, scales = plan
+    where, scales, spread = plan
     x0, y0, x1, y1 = box(points)
     ax = (x0 + x1) / 2
     ay = {"below": y1, "above": y0, "inside": (y0 + y1) / 2}[where]
@@ -332,7 +339,7 @@ def enlarge(points, ends, unit, plan):
     for part, (sx, sy) in zip(contours(ends), scales):
         px0, py0, px1, py1 = box([points[i] for i in part])
         cx, cy = (px0 + px1) / 2, (py0 + py1) / 2
-        nx, ny = ax + (cx - ax) * MARK_LONG, ay + (cy - ay) * MARK_LONG
+        nx, ny = ax + (cx - ax) * spread, ay + (cy - ay) * spread
         for i in part:
             x, y = points[i]
             out[i] = (nx + (x - cx) * sx, ny + (y - cy) * sy)
