@@ -9,7 +9,9 @@ export class ShmoneEsreAshkenaz extends ShmoneEsreSfard {
 
         if (this.prayer !== Prayer.Arvit) {
             this.addStringFormat(this.T.Kdusha, aseretYameyTshuva ? this.T.SE03Hamelech : this.T.SE03Hael, aseretYameyTshuva, false, this.A.KdushaTitle, true);
-            this.addStringFormat(this.T.SE03, aseretYameyTshuva ? this.T.SE03Hamelech : this.T.SE03Hael, aseretYameyTshuva, false, this.A.InTfilatYachidTitle);
+            this.addSilentOnly(() =>
+                this.addStringFormat(this.T.SE03, aseretYameyTshuva ? this.T.SE03Hamelech : this.T.SE03Hael, aseretYameyTshuva, false, this.A.InTfilatYachidTitle),
+            );
         } else {
             this.addStringFormat(this.T.SE03, aseretYameyTshuva ? this.T.SE03Hamelech : this.T.SE03Hael, aseretYameyTshuva);
         }

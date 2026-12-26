@@ -1,6 +1,6 @@
 import { inject, injectable } from 'inversify';
 import { Logger } from 'logger-interface';
-import { computed, makeObservable, observable, runInAction } from 'mobx';
+import { action, computed, makeObservable, observable, runInAction } from 'mobx';
 import { handleActiveAwareWithCallback, type ActiveAware } from 'mvvm-lib';
 import { InteractionManager } from 'mvvm-mobx';
 import {
@@ -70,6 +70,8 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
     // Every observable field needs an initial value, even undefined: `makeObservable` skips fields that don't exist yet.
     @observable.ref document: TextDocument | undefined = undefined;
     @observable.ref sections: readonly ReaderSection[] = [];
+    /** The sections (each an Amida) shown as the chazan's repetition rather than the silent prayer (issue #61). */
+    @observable.ref repetitionSections: ReadonlySet<number> = new Set();
     @observable isLoading = false;
     /** Shown above the text when it failed part way, or the text itself has a notice. */
     @observable message: { level: 'warning' | 'error'; text: string } | undefined = undefined;
@@ -190,6 +192,16 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
         this.textParam = params.textParam;
         const startAt = Number(params.startAt);
         this.startAtParagraph = Number.isInteger(startAt) ? startAt : undefined;
+    }
+
+    @action setRepetition(sectionIndex: number, isOn: boolean): void {
+        const sections = new Set(this.repetitionSections);
+        if (isOn) {
+            sections.add(sectionIndex);
+        } else {
+            sections.delete(sectionIndex);
+        }
+        this.repetitionSections = sections;
     }
 
     private async generate(): Promise<void> {

@@ -568,6 +568,19 @@ describe('TextReaderViewModel', () => {
         });
     });
 
+    it('shows each Amida as the repetition or the silent prayer, on its own (issue #61)', () => {
+        const { reader } = createReader('Shacharit');
+        expect([...reader.repetitionSections]).toEqual([]);
+
+        // On a day with Musaf there are two.
+        reader.setRepetition(3, true);
+        reader.setRepetition(8, true);
+        expect([...reader.repetitionSections]).toEqual([3, 8]);
+
+        reader.setRepetition(3, false);
+        expect([...reader.repetitionSections]).toEqual([8]);
+    });
+
     it('keeps the screen on only while a text is shown', async () => {
         const { reader, screenWake } = createReader('Shacharit');
         expect(screenWake.keepOn).not.toHaveBeenCalled();

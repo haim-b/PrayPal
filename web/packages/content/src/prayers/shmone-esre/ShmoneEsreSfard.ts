@@ -19,7 +19,7 @@ export class ShmoneEsreSfard extends ShmoneEsreBase {
             this.addText(this.T.SE16);
 
             if (this.isMinchaInTeanit) {
-                this.addText(csFormat(this.T.Anenu, ''), this.A.InTfilatYachidTitle);
+                this.addSilentOnly(() => this.addText(csFormat(this.T.Anenu, ''), this.A.InTfilatYachidTitle));
             }
 
             if (env.showVeanenu) {
@@ -37,7 +37,7 @@ export class ShmoneEsreSfard extends ShmoneEsreBase {
         // TODO (from C#): In Hoshaana Raba put Kdushat Keter of Shabbat.
         this.addText(this.T.KdushatKeter, this.A.KdushaTitle, true);
 
-        this.addStringFormat(this.T.SE03, this.T.SE03Hael, false, false, this.A.InTfilatYachidTitle);
+        this.addSilentOnly(() => this.addStringFormat(this.T.SE03, this.T.SE03Hael, false, false, this.A.InTfilatYachidTitle));
     }
 
     protected addMussafHolidayPart(): void {

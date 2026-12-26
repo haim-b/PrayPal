@@ -32,6 +32,11 @@ export interface Paragraph {
     readonly isLtr: boolean;
     /** Justified text. */
     readonly isTextStretched: boolean;
+    /**
+     * Said in the individual's Amida but not in the chazan's repetition (issue #61). An Amida that is repeated has some,
+     * at least at its end; one that isn't (Arvit) has none.
+     */
+    readonly isSilentOnly?: boolean;
 }
 
 /** A titled group of paragraphs (a jump-list entry). From `SpanModel`; documents without groups have one untitled section. */

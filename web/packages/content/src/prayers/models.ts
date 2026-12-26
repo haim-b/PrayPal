@@ -26,6 +26,8 @@ export class ParagraphModel {
     isExpanded = true;
     isLtr = false;
     isTextStretched = false;
+    /** New in this app: said in the individual's Amida but not in the chazan's repetition (issue #61). */
+    isSilentOnly = false;
     private collapsible = false;
 
     /** The protected parameterless constructor (for SpecialControlModel). */

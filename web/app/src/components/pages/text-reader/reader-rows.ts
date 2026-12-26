@@ -10,7 +10,11 @@ export type ReaderRow =
           readonly item: ReaderItem;
           /** A section's first paragraph has room above it, below the heading. */
           readonly isFirstInSection: boolean;
-      };
+          /** In an Amida shown as the chazan's repetition. */
+          readonly isInRepetition: boolean;
+      }
+    /** The button that shows an Amida as the chazan's repetition, or (`isOn`) as the silent prayer again (issue #61). */
+    | { readonly kind: 'repetition'; readonly key: string; readonly sectionIndex: number; readonly isOn: boolean };
 
 export interface ReaderRows {
     readonly rows: readonly ReaderRow[];
@@ -23,8 +27,11 @@ export interface ReaderRows {
 /**
  * Flattens the sections into rows. A section without a title has no heading row, but its first paragraph's row
  * still carries the section's anchor, so jumping to the section works.
+ *
+ * An Amida that is repeated has the repetition's button where the silent prayer ends (a Kadish may follow in the same
+ * section). A section in `repetitionSections` leaves out what only the silent prayer has, and has its button at the top.
  */
-export function toReaderRows(sections: readonly ReaderSection[]): ReaderRows {
+export function toReaderRows(sections: readonly ReaderSection[], repetitionSections: ReadonlySet<number> = new Set()): ReaderRows {
     const rows: ReaderRow[] = [];
     const indexByAnchor = new Map<string, number>();
     const headingIndexes: number[] = [];
@@ -38,13 +45,28 @@ export function toReaderRows(sections: readonly ReaderSection[]): ReaderRows {
             rows.push({ kind: 'heading', key: sectionAnchor, anchorId: sectionAnchor, title: section.title });
         }
 
+        const isInRepetition = repetitionSections.has(sectionIndex);
+        const lastSilentItem = section.items.findLast((item) => item.paragraph.isSilentOnly);
+
+        if (isInRepetition) {
+            rows.push({ kind: 'repetition', key: `repetition-${sectionIndex}`, sectionIndex, isOn: true });
+        }
+
         section.items.forEach((item, itemIndex) => {
+            if (isInRepetition && item.paragraph.isSilentOnly) {
+                return;
+            }
+
             const anchorId = paragraphAnchorId(item.index);
             if (!indexByAnchor.has(sectionAnchor)) {
                 indexByAnchor.set(sectionAnchor, rows.length);
             }
             indexByAnchor.set(anchorId, rows.length);
-            rows.push({ kind: 'item', key: anchorId, anchorId, item, isFirstInSection: itemIndex === 0 });
+            rows.push({ kind: 'item', key: anchorId, anchorId, item, isFirstInSection: itemIndex === 0, isInRepetition });
+
+            if (item === lastSilentItem) {
+                rows.push({ kind: 'repetition', key: `repetition-${sectionIndex}`, sectionIndex, isOn: false });
+            }
         });
     });
 

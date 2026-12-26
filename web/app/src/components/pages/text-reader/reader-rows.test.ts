@@ -42,6 +42,53 @@ describe('reader rows', () => {
         expect(indexByAnchor.get('section-1')).toBe(3);
     });
 
+    describe('with an Amida that is repeated (issue #61)', () => {
+        const silentOnly = { ...paragraph, isSilentOnly: true } as Paragraph;
+        const amida: ReaderSection = {
+            title: 'תפילת שמונה עשרה',
+            // Paragraph 5 is a Kadish after the Amida, in its section.
+            items: [paragraph, silentOnly, paragraph, silentOnly, paragraph].map((p, i) => ({ index: i + 1, paragraph: p })),
+        };
+        const sections = [section('אשרי', 0), amida, section('תחנון', 6)];
+
+        it('offers the repetition where the silent prayer ends', () => {
+            const { rows } = toReaderRows(sections);
+            expect(rows.map((row) => row.key)).toEqual([
+                'section-0',
+                'paragraph-0',
+                'section-1',
+                'paragraph-1',
+                'paragraph-2',
+                'paragraph-3',
+                'paragraph-4',
+                'repetition-1',
+                'paragraph-5',
+                'section-2',
+                'paragraph-6',
+            ]);
+            expect(rows[7]).toMatchObject({ kind: 'repetition', sectionIndex: 1, isOn: false });
+        });
+
+        it('shows the repetition without what only the individual says, and offers the way back at its top', () => {
+            const { rows, indexByAnchor, headingIndexes } = toReaderRows(sections, new Set([1]));
+            expect(rows.map((row) => row.key)).toEqual([
+                'section-0',
+                'paragraph-0',
+                'section-1',
+                'repetition-1',
+                'paragraph-1',
+                'paragraph-3',
+                'paragraph-5',
+                'section-2',
+                'paragraph-6',
+            ]);
+            expect(rows[3]).toMatchObject({ kind: 'repetition', sectionIndex: 1, isOn: true });
+            expect(rows.flatMap((row) => (row.kind === 'item' && row.isInRepetition ? [row.item.index] : []))).toEqual([1, 3, 5]);
+            expect(indexByAnchor.get('section-1')).toBe(2);
+            expect(headingIndexes).toEqual([0, 2, 7]);
+        });
+    });
+
     it('sticks the heading of the section at the top', () => {
         expect(findActiveHeading(headingIndexes, 0)).toBe(0);
         expect(findActiveHeading(headingIndexes, 3)).toBe(0);

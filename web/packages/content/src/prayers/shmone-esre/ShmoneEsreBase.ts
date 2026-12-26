@@ -52,9 +52,23 @@ export abstract class ShmoneEsreBase extends ParagraphsPrayerBase {
 
         this.addEnding1();
 
-        this.addOseShalom();
+        this.addSilentOnly(() => {
+            this.addText(this.T.ElokayNezor);
 
-        this.addEnding2();
+            this.addOseShalom();
+
+            this.addEnding2();
+        });
+    }
+
+    /** Adds what the individual says and the chazan's repetition doesn't have (issue #61). Arvit has no repetition. */
+    protected addSilentOnly(add: () => void): void {
+        const start = this.items.length;
+        add();
+
+        if (this.prayer !== Prayer.Arvit) {
+            this.items.slice(start).forEach((p) => (p.isSilentOnly = true));
+        }
     }
 
     protected addOpening(): void {
@@ -220,7 +234,6 @@ export abstract class ShmoneEsreBase extends ParagraphsPrayerBase {
 
     private addEnding1(): void {
         this.addText(this.T.Yhiu);
-        this.addText(this.T.ElokayNezor);
     }
 
     private addOseShalom(): void {

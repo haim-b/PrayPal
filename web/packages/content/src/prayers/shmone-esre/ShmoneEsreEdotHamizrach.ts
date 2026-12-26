@@ -7,7 +7,7 @@ export class ShmoneEsreEdotHamizrach extends ShmoneEsreBase {
         if (this.isMinchaInTeanit) {
             this.addText(this.T.SE16);
 
-            this.addText(csFormat(this.T.Anenu, ''), this.A.InTfilatYachidTitle);
+            this.addSilentOnly(() => this.addText(csFormat(this.T.Anenu, ''), this.A.InTfilatYachidTitle));
 
             this.addText(this.T.SE16B);
         } else {

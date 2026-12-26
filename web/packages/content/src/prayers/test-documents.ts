@@ -30,6 +30,7 @@ export interface PlainParagraph {
     /** Without niqqud. */
     readonly text: string;
     readonly isCollapsible?: boolean;
+    readonly isSilentOnly?: boolean;
 }
 
 /**
@@ -87,6 +88,7 @@ export async function generatePlain(
             title: p.title ?? '',
             text: plain(isTextContent(p.content) ? p.content.map((run) => run.text).join('') : ''),
             isCollapsible: p.isCollapsible,
+            isSilentOnly: p.isSilentOnly,
         })),
     );
 }

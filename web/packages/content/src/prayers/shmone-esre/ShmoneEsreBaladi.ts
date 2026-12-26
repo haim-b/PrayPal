@@ -33,13 +33,13 @@ export class ShmoneEsreBaladi extends ShmoneEsreBase {
         const forIndividual = (format: string) => (isForIndividual ? csFormat(this.A.SingleSaysInstruction_F0, format) : format);
 
         if (!this.dayInfo.aseretYameyTshuva) {
-            this.addStringFormat(forIndividual(text), this.T.SE03Hael);
+            this.addSilentOnly(() => this.addStringFormat(forIndividual(text), this.T.SE03Hael));
             return;
         }
 
         // In Aseret Yemei Teshuva ובכן comes before the blessing, which is said once, at its end.
         const [beforeBlessing, blessing] = splitBlessing(text);
-        this.addText(forIndividual(beforeBlessing));
+        this.addSilentOnly(() => this.addText(forIndividual(beforeBlessing)));
         this.addStringFormat(splitBlessing(this.ctx.baladi.KdushaAYT)[0] + ' ' + blessing, this.T.SE03Hamelech, true);
     }
 
@@ -66,7 +66,7 @@ export class ShmoneEsreBaladi extends ShmoneEsreBase {
         if (this.dayInfo.teanit) {
             this.addText(this.T.SE16);
 
-            this.addText(csFormat(this.T.Anenu, ''), this.A.InTfilatYachidTitle);
+            this.addSilentOnly(() => this.addText(csFormat(this.T.Anenu, ''), this.A.InTfilatYachidTitle));
 
             this.addText(this.T.SE16B);
         } else {

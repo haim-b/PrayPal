@@ -29,7 +29,7 @@ import { useBackHandler } from '../../common/useBackHandler';
 import { CompassIcon, JumpListIcon } from '../../icons';
 import type { CompassViewModel } from '../prayer-direction/CompassViewModel';
 import { findActiveHeading, toReaderRows, type ReaderRow } from './reader-rows';
-import type { JumpTarget, ReaderItem, TextReaderViewModel } from './TextReaderViewModel';
+import { sectionAnchorId, type JumpTarget, type ReaderItem, type TextReaderViewModel } from './TextReaderViewModel';
 
 const reader = createSlotRecipeContext({ key: 'reader' });
 const ReaderRoot = reader.withProvider<HTMLDivElement, HTMLChakraProps<'div', SlotRecipeProps<'reader'>>>('div', 'root');
@@ -75,7 +75,10 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
     const listRef = useRef<HTMLDivElement>(null);
     const [scrollMargin, setScrollMargin] = useState(0);
 
-    const { rows, indexByAnchor, headingIndexes } = useMemo(() => toReaderRows(vm.sections), [vm.sections]);
+    const { rows, indexByAnchor, headingIndexes } = useMemo(
+        () => toReaderRows(vm.sections, vm.repetitionSections),
+        [vm.sections, vm.repetitionSections],
+    );
 
     // A collapsible paragraph's row unmounts when scrolled away, so whether it is open is kept here.
     const [openPanels, setOpenPanels] = useState<ReadonlyMap<number, boolean>>(new Map());
@@ -125,7 +128,7 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
 
             virtualizer.scrollToIndex(index, { align: 'start' });
             const row = rows[index];
-            if (row.kind === 'heading') {
+            if (row.kind !== 'item') {
                 // A heading at the top is the sticky one, so the virtualizer's own position is the right one.
                 return;
             }
@@ -151,9 +154,25 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
         if (scrollElement && rows.length > 0 && initialAnchorId) {
             scrollToAnchor(initialAnchorId);
         }
-        // Only when the text first appears, not on every change of the jump function.
+        // Only when the text first appears, not on every change of the jump function or of the rows shown.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [scrollElement, rows, initialAnchorId]);
+    }, [scrollElement, vm.sections, initialAnchorId]);
+
+    // The repetition starts from the Amida's first blessing, and so does the silent prayer when going back to it.
+    const anchorAfterRowsChange = useRef<string | undefined>(undefined);
+    const setRepetition = (sectionIndex: number, isOn: boolean) => {
+        anchorAfterRowsChange.current = sectionAnchorId(sectionIndex);
+        // The panels start again as the mode has them: open in the repetition, closed in the silent prayer.
+        const indexes = new Set(vm.sections[sectionIndex].items.map((item) => item.index));
+        setOpenPanels((current) => new Map([...current].filter(([index]) => !indexes.has(index))));
+        vm.setRepetition(sectionIndex, isOn);
+    };
+    useEffect(() => {
+        if (anchorAfterRowsChange.current) {
+            scrollToAnchor(anchorAfterRowsChange.current);
+            anchorAfterRowsChange.current = undefined;
+        }
+    }, [rows, scrollToAnchor]);
 
     const jumpTo = (anchorId: string) => {
         setJumpListOpen(false);
@@ -204,6 +223,7 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
                                 onHeadingClick={openJumpList}
                                 isPanelOpen={row.kind === 'item' ? openPanels.get(row.item.index) : undefined}
                                 onPanelOpenChange={setPanelOpen}
+                                onRepetitionChange={setRepetition}
                             />
                         );
 
@@ -266,9 +286,10 @@ interface RowViewProps {
     /** For a collapsible paragraph: whether the user opened it (undefined: as the text says). */
     isPanelOpen: boolean | undefined;
     onPanelOpenChange: (index: number, open: boolean) => void;
+    onRepetitionChange: (sectionIndex: number, isOn: boolean) => void;
 }
 
-const RowView = ({ row, onHeadingClick, isPanelOpen, onPanelOpenChange }: RowViewProps) => {
+const RowView = ({ row, onHeadingClick, isPanelOpen, onPanelOpenChange, onRepetitionChange }: RowViewProps) => {
     if (row.kind === 'heading') {
         return (
             // The row itself sticks; the heading's own sticky position has no room to work in it.
@@ -284,10 +305,21 @@ const RowView = ({ row, onHeadingClick, isPanelOpen, onPanelOpenChange }: RowVie
         );
     }
 
+    if (row.kind === 'repetition') {
+        return (
+            <Flex justify="center" pt={row.isOn ? '3' : undefined} pb="1.5em">
+                <Button variant="outline" data-ripple onClick={() => onRepetitionChange(row.sectionIndex, !row.isOn)}>
+                    {t(row.isOn ? 'EndRepetition' : 'StartRepetition')}
+                </Button>
+            </Flex>
+        );
+    }
+
     // The gaps the section's flex column used to give: room under the heading, and between paragraphs.
     return (
         <Item id={row.anchorId} pt={row.isFirstInSection ? '3' : undefined} pb="1.5em">
-            <ParagraphView item={row.item} isPanelOpen={isPanelOpen} onPanelOpenChange={onPanelOpenChange} />
+            {/* The Kdusha, Modim DeRabanan and Birkat Cohanim, closed in the silent prayer, are open in the repetition. */}
+            <ParagraphView item={row.item} isPanelOpen={isPanelOpen ?? (row.isInRepetition || undefined)} onPanelOpenChange={onPanelOpenChange} />
         </Item>
     );
 };

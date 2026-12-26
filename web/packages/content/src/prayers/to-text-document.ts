@@ -25,6 +25,7 @@ export function toParagraph(p: ParagraphModel): Paragraph {
         isExpanded: p.isExpanded,
         isLtr: p.isLtr,
         isTextStretched: p.isTextStretched,
+        ...(p.isSilentOnly && { isSilentOnly: true }),
     };
 }
 
