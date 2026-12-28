@@ -5,6 +5,7 @@ import { SingleConcurrentInteractionManager } from 'mvvm-mobx';
 import type { RoutesManager } from 'mvvm-lib-local';
 import { runInAction } from 'mobx';
 import {
+    Gender,
     Nusach,
     Prayer,
     type CameraService,
@@ -383,26 +384,54 @@ describe('SummaryViewModel', () => {
         }
     });
 
-    it('lists Kiddush Levanah under today while it may be said, by its name in the nusach (issue #58)', async () => {
+    it('lists Kiddush Levanah under now while it may be said, by its name in the nusach (issues #58, #68)', async () => {
         vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
         try {
             const end = new Date(2026, 10, 24, 16, 28);
-            const today = (vm: SummaryViewModel) => vm.groups[1].items.map((item) => [item.title, item.subtitle]);
+            const rows = (group: number) => (vm: SummaryViewModel) =>
+                vm.groups[group].items.map((item) => [item.title, item.subtitle]);
+            const nowRows = rows(0);
 
             const notNow = createSummary();
             await showAt(notNow, new Date(2026, 10, 17, 21));
-            expect(today(notNow).map(([title]) => title)).not.toContain('קידוש לבנה');
+            expect(nowRows(notNow).map(([title]) => title)).not.toContain('קידוש לבנה');
 
             const ashkenaz = createSummary({ getKiddushLevanah: async () => ({ start: new Date(2026, 10, 12, 22), end }) });
             await showAt(ashkenaz, new Date(2026, 10, 17, 21));
-            const [, until] = today(ashkenaz).find(([title]) => title === 'קידוש לבנה')!;
+            const [, until] = nowRows(ashkenaz).find(([title]) => title === 'קידוש לבנה')!;
             expect(until).toMatch(/^עד יום שלישי .*16:28/);
+            expect(rows(1)(ashkenaz).map(([title]) => title)).not.toContain('קידוש לבנה');
 
             const settings = fakeSettings();
             await settings.set('nusach', Nusach.EdotMizrach);
             const edot = createSummary({ getKiddushLevanah: async () => ({ start: new Date(2026, 10, 16, 22), end }) }, settings);
             await showAt(edot, new Date(2026, 10, 17, 21));
-            expect(today(edot).map(([title]) => title)).toContain('ברכת הלבנה');
+            expect(nowRows(edot).map(([title]) => title)).toContain('ברכת הלבנה');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("lists Kiddush Levanah between Arvit and bedtime Shma, and not in a woman's mode (issue #68)", async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        try {
+            const night = new Date(2026, 10, 17, 21);
+            const zmanim: Partial<ZmanimManager> = {
+                getCurrentPrayer: async () => ({ prayer: Prayer.Arvit, start: night, end: new Date(2026, 10, 18, 5) }),
+                getKiddushLevanah: async () => ({ start: new Date(2026, 10, 12, 22), end: new Date(2026, 10, 24, 16, 28) }),
+            };
+            const titlesFor = async (gender: Gender) => {
+                const settings = fakeSettings();
+                await settings.set('gender', gender);
+                const vm = createSummary(zmanim, settings);
+                await showAt(vm, night);
+                return vm.groups[0].items.map((item) => item.title);
+            };
+
+            for (const gender of [Gender.Both, Gender.Male]) {
+                expect(await titlesFor(gender)).toEqual(['ערבית', 'קידוש לבנה', 'קריאת שמע על המיטה', 'ברכת המזון']);
+            }
+            expect(await titlesFor(Gender.Female)).toEqual(['ערבית', 'קריאת שמע על המיטה', 'ברכת המזון']);
         } finally {
             vi.useRealTimers();
         }
