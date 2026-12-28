@@ -33,6 +33,7 @@ export const SettingsView = observer(({ viewModel: vm }: PropsWithViewModel<Sett
         <PageContent>
             <Stack gap="5">
                 <SelectSetting label={t('NusachSettingLabel')} value={vm.nusach} options={vm.nusachOptions} onChange={vm.setNusach} />
+                <SelectSetting label={t('GenderSettingLabel')} value={vm.gender} options={vm.genderOptions} onChange={vm.setGender} />
                 <SelectSetting
                     label={t('TimeCalcMethodLabel')}
                     value={vm.timeCalcMethod}

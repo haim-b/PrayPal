@@ -5,9 +5,10 @@
  * location/permission/time services some documents were constructed with.
  */
 import type { Logger } from 'logger-interface';
-import { Nusach } from '@praypal/contracts';
+import { Gender, Nusach } from '@praypal/contracts';
 import AppResourcesJson from '../texts/AppResources.json';
 import CommonResourcesJson from '../texts/CommonResources.json';
+import { genderTexts } from './gender-text';
 import {
     AshkenazPrayerTextProvider,
     BaladiPrayerTextProvider,
@@ -50,6 +51,8 @@ export interface ContentTexts {
 export interface PrayerEnvironment {
     /** The user's nusach (`Settings.Nusach`); picks `current`. */
     readonly nusach: Nusach;
+    /** Whose wording the prayers have (issue #67); both when it isn't given. */
+    readonly gender?: Gender;
     /** `Settings.IsInIsrael`. */
     readonly isInIsrael: boolean;
     /** `Settings.ShowVeanenu`. The Amida turns it off once the rain season is over, so it is writable. */
@@ -78,10 +81,21 @@ export class ContentContext {
     readonly edot: EdotHaMizrachPrayerTextProvider;
     readonly baladi: BaladiPrayerTextProvider;
 
+    private readonly texts: ContentTexts;
+
     constructor(
-        private readonly texts: ContentTexts,
+        allTexts: ContentTexts,
         readonly env: PrayerEnvironment,
     ) {
+        const gender = env.gender ?? Gender.Both;
+        const texts: ContentTexts = {
+            ...allTexts,
+            PrayersSfard: genderTexts(allTexts.PrayersSfard, gender),
+            PrayersAshkenaz: genderTexts(allTexts.PrayersAshkenaz, gender),
+            PrayersEdotMizrach: genderTexts(allTexts.PrayersEdotMizrach, gender),
+            PrayersBaladi: genderTexts(allTexts.PrayersBaladi, gender),
+        };
+        this.texts = texts;
         this.psalms = texts.Psalms;
         this.ashkenaz = new AshkenazPrayerTextProvider(texts.PrayersSfard, texts.PrayersAshkenaz);
         this.edot = new EdotHaMizrachPrayerTextProvider(texts.PrayersSfard, texts.PrayersEdotMizrach);

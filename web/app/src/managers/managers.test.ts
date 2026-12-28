@@ -4,6 +4,7 @@ import EventBus from 'js-event-bus';
 import { DummyLogger } from 'logger-interface';
 import { subscribe } from 'mvvm-lib-local';
 import {
+    Gender,
     Nusach,
     type GeoFix,
     type Geoposition,
@@ -91,6 +92,14 @@ describe('SettingsManagerImpl', () => {
         expect(await read({ UsePinchTextSize: 'true', PinchedTextSize: '26.5' })).toEqual(['pinch', 26.5]);
         expect(await read({ UsePinchTextSize: 'true', PinchedTextSize: '900' })).toEqual(['pinch', MAX_TEXT_SIZE]);
         expect(await read({ UsePinchTextSize: 'false', PinchedTextSize: '30' })).toEqual(['regular', 18]);
+    });
+
+    it('shows both wordings until the user picks one (issue #67)', async () => {
+        const { manager, storage } = await createSettings();
+        expect(manager.get('gender')).toBe(Gender.Both);
+
+        await manager.set('gender', Gender.Female);
+        expect((await createSettings(Object.fromEntries(storage.values))).manager.get('gender')).toBe(Gender.Female);
     });
 
     it('saves a change and announces it once', async () => {

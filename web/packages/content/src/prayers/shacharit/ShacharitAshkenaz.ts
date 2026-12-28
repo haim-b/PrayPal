@@ -45,7 +45,7 @@ export class ShacharitAshkenaz extends ShacharitSfard {
             talitTfillin = new SpanModel(A.AtifatTalitTitle, T.AtifatTalit);
         }
 
-        this.items.push(talitTfillin);
+        this.addTalitTfillin(talitTfillin);
 
         // Bikot HaShachar
         const birkotHaShachar = new SpanModel(A.BirkotHashacharTitle);

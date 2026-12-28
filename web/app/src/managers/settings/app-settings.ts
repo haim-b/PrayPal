@@ -1,9 +1,11 @@
-import { Nusach, Theme, TimeCalcMethod } from '@praypal/contracts';
+import { Gender, Nusach, Theme, TimeCalcMethod } from '@praypal/contracts';
 
 /** The user's settings (from the static `Settings` class in C#). */
 export interface AppSettings {
     language: string;
     nusach: Nusach;
+    /** Whose wording the prayers have (issue #67). */
+    gender: Gender;
     isInIsrael: boolean;
     useLocation: boolean;
     theme: Theme;
@@ -25,6 +27,7 @@ export type SettingName = keyof AppSettings;
 export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
     language: 'he',
     nusach: Nusach.Sfard,
+    gender: Gender.Both,
     isInIsrael: true,
     useLocation: false,
     theme: Theme.FromOS,
@@ -41,6 +44,7 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
 export const SETTING_KEYS: Readonly<Record<SettingName, string>> = {
     language: 'Language',
     nusach: 'Nusach',
+    gender: 'Gender',
     isInIsrael: 'IsInIsrael',
     useLocation: 'UseLocation',
     theme: 'Theme',
@@ -59,4 +63,5 @@ export const TIME_AFFECTING_SETTINGS: ReadonlySet<SettingName> = new Set<Setting
     'timeCalcMethod',
     'isInIsrael',
     'nusach',
+    'gender',
 ]);

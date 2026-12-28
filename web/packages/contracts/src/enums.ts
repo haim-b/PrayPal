@@ -6,6 +6,14 @@ export enum Nusach {
     Baladi = 3,
 }
 
+/** Who the prayers are worded for (issue #67). */
+export enum Gender {
+    /** Both wordings, each with its instruction, as the texts have them. */
+    Both = 0,
+    Male = 1,
+    Female = 2,
+}
+
 export enum Theme {
     FromOS = 0,
     Light = 1,

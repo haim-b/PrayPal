@@ -1,6 +1,6 @@
 /** Test helpers: generates a document the way the app does, with the bundled texts. */
 import { DummyLogger } from 'logger-interface';
-import { isTextContent, NotificationException, Nusach } from '@praypal/contracts';
+import { Gender, isTextContent, NotificationException, Nusach } from '@praypal/contracts';
 import { createJewishCalendar } from '../day/calendar';
 import { DayJewishInfo } from '../day/DayJewishInfo';
 import Deuteronomy from '../texts/Deuteronomy.json';
@@ -43,6 +43,7 @@ export async function generatePlain(
     now: Date,
     inIsrael = true,
     parameter?: string,
+    gender = Gender.Both,
 ): Promise<PlainParagraph[]> {
     const ctx = new ContentContext(
         {
@@ -58,6 +59,7 @@ export async function generatePlain(
         },
         {
             nusach,
+            gender,
             isInIsrael: inIsrael,
             showVeanenu: false,
             now,

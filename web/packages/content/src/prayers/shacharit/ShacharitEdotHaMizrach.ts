@@ -64,7 +64,7 @@ export class ShacharitEdotHaMizrach extends ShacharitBase {
             talitTfillin = new SpanModel(A.AtifatTalitTitle, T.AtifatTalit);
         }
 
-        this.items.push(talitTfillin);
+        this.addTalitTfillin(talitTfillin);
 
         // Vatitpallel Channah
         this.addSpan(A.VatitpallelChannahTitle, E.VatitpalelChannah, E.PreShacharit1);

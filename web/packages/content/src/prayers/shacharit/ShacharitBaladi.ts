@@ -71,7 +71,7 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
             talitTfillin = new SpanModel(A.AtifatTalitTitle, T.AtifatTalit);
         }
 
-        this.items.push(talitTfillin);
+        this.addTalitTfillin(talitTfillin);
 
         const haMehulal = new SpanModel(A.PsukeyDezimraTitle);
 

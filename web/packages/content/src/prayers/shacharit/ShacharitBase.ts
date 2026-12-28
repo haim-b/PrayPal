@@ -1,5 +1,5 @@
 import { JewishCalendar } from 'kosher-zmanim';
-import { NotificationException, Prayer } from '@praypal/contracts';
+import { Gender, NotificationException, Prayer } from '@praypal/contracts';
 import { cloneCalendar, legacyIsCholHamoed, legacyIsErevYomTov, legacyYomTovIndex } from '../../day/calendar';
 import { getMoedTitleKey } from '../../day/day-rules';
 import { csFormat, DayOfWeek, NEW_LINE, substring } from '../cs';
@@ -90,7 +90,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
             talitTfillin = new SpanModel(A.AtifatTalitTitle, T.AtifatTalit);
         }
 
-        this.items.push(talitTfillin);
+        this.addTalitTfillin(talitTfillin);
 
         // Bikot HaShachar
         const birkotHaShachar = new SpanModel(A.BirkotHashacharTitle);
@@ -259,6 +259,13 @@ export abstract class ShacharitBase extends SpansPrayerBase {
             dayInfo.yomTov === JewishCalendar.YOM_HAZIKARON ||
             dayInfo.jewishCalendar.isChanukah()
         );
+    }
+
+    /** Women don't put on Talit and Tfillin, so their wording has no such section (issue #67). */
+    protected addTalitTfillin(talitTfillin: SpanModel): void {
+        if (this.ctx.env.gender !== Gender.Female) {
+            this.items.push(talitTfillin);
+        }
     }
 
     protected async addTfillinMirror(talitTfillin: SpanModel): Promise<void> {

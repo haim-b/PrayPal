@@ -7,6 +7,7 @@ import { InteractionManager, RelayCommand } from 'mvvm-mobx';
 import { PaneViewModelBase, subscribe } from 'mvvm-lib-local';
 import {
     ExternalLinksService,
+    Gender,
     Nusach,
     PermissionsService,
     TelemetryService,
@@ -45,6 +46,7 @@ export class PermissionInfoViewModel {
 export class SettingsViewModel extends PaneViewModelBase implements ActiveAware {
     @observable isActive = false;
     @observable nusach: Nusach;
+    @observable gender: Gender;
     @observable timeCalcMethod: TimeCalcMethod;
     @observable textSizeMode: TextSizeMode;
     @observable theme: Theme;
@@ -60,6 +62,11 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
         { value: Nusach.Baladi, title: t('NusachBaladiTitle') },
         { value: Nusach.Sfard, title: t('NusachSfardTitle') },
         { value: Nusach.EdotMizrach, title: t('NusachEdotMizrachTitle') },
+    ];
+    readonly genderOptions: readonly SettingOption<Gender>[] = [
+        { value: Gender.Both, title: t('GenderBoth') },
+        { value: Gender.Male, title: t('GenderMale') },
+        { value: Gender.Female, title: t('GenderFemale') },
     ];
     readonly timeCalcMethodOptions: readonly SettingOption<TimeCalcMethod>[] = [
         { value: TimeCalcMethod.Gra, title: t('Gra') },
@@ -100,6 +107,7 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
     ) {
         super(interactionManager, logger);
         this.nusach = settingsManager.get('nusach');
+        this.gender = settingsManager.get('gender');
         this.timeCalcMethod = settingsManager.get('timeCalcMethod');
         this.textSizeMode = getTextSizeMode(settingsManager);
         this.theme = settingsManager.get('theme');
@@ -142,6 +150,11 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
     @action.bound setNusach(value: Nusach): void {
         this.nusach = value;
         this.save('nusach', value);
+    }
+
+    @action.bound setGender(value: Gender): void {
+        this.gender = value;
+        this.save('gender', value);
     }
 
     @action.bound setTimeCalcMethod(value: TimeCalcMethod): void {
