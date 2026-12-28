@@ -20,6 +20,7 @@ import {
 import { t } from '../../../i18n';
 import { PrayersManager } from '../../../managers/prayers/PrayersManager';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
+import { getTextSize } from '../../../managers/settings/text-size';
 import { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
 import { AppRoutes, textRouteParams } from '../../app-routes';
 import { PageViewModelBase } from '../../common/PageViewModelBase';
@@ -68,9 +69,9 @@ export class PsalmsSelectionViewModel extends PageViewModelBase implements Activ
         return t('TehillimTitle');
     }
 
-    /** The before and after prayers follow the large-font setting, as the reader does (issue #13). */
-    get useLargeFont(): boolean {
-        return this.settingsManager.get('useLargeFont');
+    /** The before and after prayers follow the size setting, as the reader does (issue #13). */
+    get textSize(): number {
+        return getTextSize(this.settingsManager);
     }
 
     @action.bound selectWeekDay(index: number): void {

@@ -10,6 +10,10 @@ export interface AppSettings {
     /** The accent color's name in `ACCENT_PALETTES` (issue #10). */
     accent: string;
     useLargeFont: boolean;
+    /** The text's size is the one the user pinched it to, not `useLargeFont`'s (issue #66; see `text-size.ts`). */
+    usePinchTextSize: boolean;
+    /** 0 until the user first pinches. */
+    pinchedTextSize: number;
     /** How fast a text scrolls by itself, from 1 to `MAX_AUTO_SCROLL_SPEED` (issue #62). */
     autoScrollSpeed: number;
     showVeanenu: boolean;
@@ -26,6 +30,8 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
     theme: Theme.FromOS,
     accent: 'blue',
     useLargeFont: false,
+    usePinchTextSize: false,
+    pinchedTextSize: 0,
     autoScrollSpeed: 5,
     showVeanenu: false,
     timeCalcMethod: TimeCalcMethod.Gra,
@@ -40,6 +46,8 @@ export const SETTING_KEYS: Readonly<Record<SettingName, string>> = {
     theme: 'Theme',
     accent: 'AccentColor',
     useLargeFont: 'UseLargeFont',
+    usePinchTextSize: 'UsePinchTextSize',
+    pinchedTextSize: 'PinchedTextSize',
     autoScrollSpeed: 'AutoScrollSpeed',
     showVeanenu: 'ShowVeanenu',
     timeCalcMethod: 'TimeCalcMethod',

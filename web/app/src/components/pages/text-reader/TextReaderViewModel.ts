@@ -16,6 +16,7 @@ import { BookNames, isTextContent, PrayerNames, ScreenWakeService, type Paragrap
 import { t } from '../../../i18n';
 import { PrayersManager } from '../../../managers/prayers/PrayersManager';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
+import { getTextSize, getTextSizeMode } from '../../../managers/settings/text-size';
 import { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
 import { askDay } from '../../common/day-question';
 import { PageViewModelBase } from '../../common/PageViewModelBase';
@@ -87,7 +88,9 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
     textParam: string | undefined;
     /** The paragraph to scroll to when the text is shown (`StartFromParagraphIndex`). */
     startAtParagraph: number | undefined;
-    readonly useLargeFont: boolean;
+    /** The text's size (see `text-size.ts`), which pinching changes if the user chose so (issue #66). */
+    @observable textSize: number;
+    readonly canPinchTextSize: boolean;
     /** In Shacharit, the warning that the time for Shma is about to end (issue #63). */
     readonly shmaReminder = new ShmaReminder();
 
@@ -108,7 +111,8 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
     ) {
         super(interactionManager, logger, routesManager);
         this.compass = compassFactory();
-        this.useLargeFont = settingsManager.get('useLargeFont');
+        this.textSize = getTextSize(settingsManager);
+        this.canPinchTextSize = getTextSizeMode(settingsManager) === 'pinch';
         this.autoScrollSpeed = clampAutoScrollSpeed(settingsManager.get('autoScrollSpeed'));
         makeObservable(this);
         // Within a prayer the screen stays on; elsewhere the device's own timeout applies (issue #50).
@@ -226,6 +230,15 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
         this.autoScrollSpeed = clampAutoScrollSpeed(this.autoScrollSpeed + by);
         void this.settingsManager.set('autoScrollSpeed', this.autoScrollSpeed);
     }
+
+    @action.bound setTextSize(size: number): void {
+        this.textSize = size;
+    }
+
+    /** Keeps the size for every text, once the pinch is over. */
+    readonly saveTextSize = (): void => {
+        void this.settingsManager.set('pinchedTextSize', this.textSize);
+    };
 
     private async generate(): Promise<void> {
         // Activation repeats when the view remounts; the text is built once.

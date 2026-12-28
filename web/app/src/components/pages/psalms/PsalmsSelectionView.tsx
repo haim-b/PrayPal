@@ -3,6 +3,7 @@ import { observer } from 'mobx-react-lite';
 import type { PropsWithViewModel } from 'mvvm-lib';
 import { bindCommand, type Command } from 'mvvm-mobx';
 import { t } from '../../../i18n';
+import { toCssTextSize } from '../../../managers/settings/text-size';
 import { PrayerText } from '../../common/AppText';
 import { CollapsiblePanel } from '../../common/CollapsiblePanel';
 import { PageContent, PageLayout } from '../../common/PageLayout';
@@ -51,14 +52,14 @@ export const PsalmsSelectionView = observer(({ viewModel: vm }: PropsWithViewMod
                         open={vm.expandedPrayer === 'before'}
                         onOpenChange={() => vm.togglePrayer('before')}
                     >
-                        <PrayerText size={vm.useLargeFont ? 'large' : 'regular'}>{vm.beforeReadingText}</PrayerText>
+                        <PrayerText style={{ fontSize: toCssTextSize(vm.textSize) }}>{vm.beforeReadingText}</PrayerText>
                     </CollapsiblePanel>
                     <CollapsiblePanel
                         title={t('AfterPsalmTitle')}
                         open={vm.expandedPrayer === 'after'}
                         onOpenChange={() => vm.togglePrayer('after')}
                     >
-                        <PrayerText size={vm.useLargeFont ? 'large' : 'regular'}>{vm.afterReadingText}</PrayerText>
+                        <PrayerText style={{ fontSize: toCssTextSize(vm.textSize) }}>{vm.afterReadingText}</PrayerText>
                     </CollapsiblePanel>
                 </Stack>
             </Stack>

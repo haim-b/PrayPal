@@ -46,11 +46,8 @@ export const prayerTextRecipe = defineRecipe({
     },
     variants: {
         size: {
-            /** The reader sets the size (regular or large font) on the whole text. */
+            /** Whoever shows the text sets its size, by the size setting (`text-size.ts`). */
             inherit: { fontSize: '1em' },
-            /** Prayer text outside the reader, by the large-font setting as in the reader (issue #13). */
-            regular: { fontSize: '1.125rem' },
-            large: { fontSize: '1.375rem' },
         },
         align: {
             start: {},
@@ -258,14 +255,6 @@ export const readerRecipe = defineSlotRecipe({
             '&[data-instruction]': { fontFamily: 'body', fontSize: '0.85em', fontWeight: 'normal', color: 'fg.muted' },
         },
     },
-    variants: {
-        size: {
-            regular: { root: { fontSize: '1.125rem' } },
-            // The large-font setting.
-            large: { root: { fontSize: '1.375rem' } },
-        },
-    },
-    defaultVariants: { size: 'regular' },
 });
 
 /** The picture of a text's heading in the Prayers tab's tip. */

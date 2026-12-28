@@ -602,6 +602,30 @@ describe('TextReaderViewModel', () => {
         expect(reader.isAutoScrolling).toBe(false);
     });
 
+    it('shows a pinched size in every text, once it was chosen (issue #66)', async () => {
+        const settings = fakeSettings();
+        const open = () => createReader('Mincha', undefined, settings).reader;
+        const regular = open();
+        expect([regular.canPinchTextSize, regular.textSize]).toEqual([false, 18]);
+
+        await settings.set('useLargeFont', true);
+        expect(open().textSize).toBe(22);
+
+        // It starts from the size there was.
+        await settings.set('usePinchTextSize', true);
+        const reader = open();
+        expect([reader.canPinchTextSize, reader.textSize]).toEqual([true, 22]);
+
+        reader.setTextSize(31);
+        expect(settings.get('pinchedTextSize')).toBe(0);
+        reader.saveTextSize();
+        expect(open().textSize).toBe(31);
+
+        // The fixed sizes are as they were.
+        await settings.set('usePinchTextSize', false);
+        expect(open().textSize).toBe(22);
+    });
+
     it('keeps the screen on only while a text is shown', async () => {
         const { reader, screenWake } = createReader('Shacharit');
         expect(screenWake.keepOn).not.toHaveBeenCalled();

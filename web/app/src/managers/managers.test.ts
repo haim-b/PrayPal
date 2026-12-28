@@ -17,6 +17,7 @@ import { JERUSALEM } from '@praypal/content';
 import { getSpeed, LocationManagerImpl, TRAVELLING_SPEED_MPS } from './location/LocationManagerImpl';
 import { SettingsChangedEventPayload } from './settings/settings-events';
 import { SettingsManagerImpl } from './settings/SettingsManagerImpl';
+import { getTextSize, getTextSizeMode, MAX_TEXT_SIZE } from './settings/text-size';
 import { ZmanimManagerImpl } from './zmanim/ZmanimManagerImpl';
 
 class MemorySettings implements SettingsService {
@@ -77,6 +78,19 @@ describe('SettingsManagerImpl', () => {
         expect(manager.get('nusach')).toBe(Nusach.EdotMizrach);
         expect(manager.get('isInIsrael')).toBe(false);
         expect(manager.get('useLargeFont')).toBe(false);
+    });
+
+    it('reads the size setting, as the Xamarin app or this one saved it (issue #66)', async () => {
+        const read = async (values: Record<string, string>) => {
+            const { manager } = await createSettings(values);
+            return [getTextSizeMode(manager), getTextSize(manager)];
+        };
+        expect(await read({})).toEqual(['regular', 18]);
+        expect(await read({ UseLargeFont: 'true' })).toEqual(['large', 22]);
+        expect(await read({ UseLargeFont: 'true', UsePinchTextSize: 'true' })).toEqual(['pinch', 22]);
+        expect(await read({ UsePinchTextSize: 'true', PinchedTextSize: '26.5' })).toEqual(['pinch', 26.5]);
+        expect(await read({ UsePinchTextSize: 'true', PinchedTextSize: '900' })).toEqual(['pinch', MAX_TEXT_SIZE]);
+        expect(await read({ UsePinchTextSize: 'false', PinchedTextSize: '30' })).toEqual(['regular', 18]);
     });
 
     it('saves a change and announces it once', async () => {

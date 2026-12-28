@@ -21,6 +21,7 @@ import { isTextContent, type Paragraph, type Run as TextRun } from '@praypal/con
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { t, tf } from '../../../i18n';
+import { toCssTextSize } from '../../../managers/settings/text-size';
 import { AppText, PrayerText } from '../../common/AppText';
 import { CollapsiblePanel } from '../../common/CollapsiblePanel';
 import { Notice } from '../../common/Notice';
@@ -29,6 +30,7 @@ import { useBackHandler } from '../../common/useBackHandler';
 import { CompassIcon, JumpListIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon } from '../../icons';
 import type { CompassViewModel } from '../prayer-direction/CompassViewModel';
 import { useAutoScroll } from './auto-scroll';
+import { usePinchTextSize } from './pinch-text-size';
 import { findActiveHeading, toReaderRows, type ReaderRow } from './reader-rows';
 import { sectionAnchorId, type JumpTarget, type ReaderItem, type TextReaderViewModel } from './TextReaderViewModel';
 
@@ -118,7 +120,7 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
             const top = list.getBoundingClientRect().top - scrollElement.getBoundingClientRect().top + scrollElement.scrollTop;
             setScrollMargin(Math.round(top));
         }
-    }, [scrollElement, vm.message, vm.isLoading, vm.useLargeFont, rows]);
+    }, [scrollElement, vm.message, vm.isLoading, vm.textSize, rows]);
 
     const scrollToAnchor = useCallback(
         (anchorId: string) => {
@@ -175,6 +177,16 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
         }
     }, [rows, scrollToAnchor]);
 
+    usePinchTextSize({
+        scrollElement,
+        virtualizer,
+        isHeading: (index) => rows[index]?.kind === 'heading',
+        isEnabled: vm.canPinchTextSize,
+        textSize: vm.textSize,
+        onChange: vm.setTextSize,
+        onEnd: vm.saveTextSize,
+    });
+
     useAutoScroll({
         scrollElement,
         textElement: listRef,
@@ -218,7 +230,7 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
                 </>
             }
         >
-            <ReaderRoot size={vm.useLargeFont ? 'large' : 'regular'}>
+            <ReaderRoot style={{ fontSize: toCssTextSize(vm.textSize) }}>
                 {vm.message && (
                     <Stack pt="4">
                         <Notice status={vm.message.level}>{vm.message.text}</Notice>

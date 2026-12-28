@@ -113,8 +113,11 @@ export function useAutoScroll(options: {
             return;
         }
 
-        const fontSize = parseFloat(getComputedStyle(textElement.current ?? scrollElement).fontSize);
-        const scroller = new AutoScroller(scrollElement, () => autoScrollPixelsPerSecond(latest.current.speed, fontSize));
+        // Read as it goes: pinching can change the font's size.
+        const scroller = new AutoScroller(scrollElement, () => {
+            const fontSize = parseFloat(getComputedStyle(textElement.current ?? scrollElement).fontSize);
+            return autoScrollPixelsPerSecond(latest.current.speed, fontSize);
+        });
 
         const listeners = new AbortController();
         const listen = <K extends keyof HTMLElementEventMap>(type: K, listener: (event: HTMLElementEventMap[K]) => void) =>

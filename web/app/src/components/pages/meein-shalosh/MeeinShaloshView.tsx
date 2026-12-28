@@ -2,6 +2,7 @@ import { Checkbox, Flex, Grid, Spinner, Stack } from '@chakra-ui/react';
 import { observer } from 'mobx-react-lite';
 import type { PropsWithViewModel } from 'mvvm-lib';
 import { t } from '../../../i18n';
+import { toCssTextSize } from '../../../managers/settings/text-size';
 import { AppText, PrayerText } from '../../common/AppText';
 import { PageContent, PageLayout } from '../../common/PageLayout';
 import type { MeeinShaloshChoice, MeeinShaloshViewModel } from './MeeinShaloshViewModel';
@@ -27,7 +28,7 @@ export const MeeinShaloshView = observer(({ viewModel: vm }: PropsWithViewModel<
                             <Spinner />
                         </Flex>
                     ) : vm.text ? (
-                        <PrayerText size={vm.useLargeFont ? 'large' : 'regular'}>
+                        <PrayerText style={{ fontSize: toCssTextSize(vm.textSize) }}>
                             {vm.text}
                         </PrayerText>
                     ) : (

@@ -41,9 +41,9 @@ export const SettingsView = observer(({ viewModel: vm }: PropsWithViewModel<Sett
                 />
                 <SelectSetting
                     label={t('FontSizeSettingLabel')}
-                    value={vm.useLargeFont}
+                    value={vm.textSizeMode}
                     options={vm.fontSizeOptions}
-                    onChange={vm.setUseLargeFont}
+                    onChange={vm.setTextSizeMode}
                 />
                 <SelectSetting label={t('ThemeSettingLabel')} value={vm.theme} options={vm.themeOptions} onChange={vm.setTheme} />
                 <AccentSetting value={vm.accent} options={vm.accentOptions} onChange={vm.setAccent} />

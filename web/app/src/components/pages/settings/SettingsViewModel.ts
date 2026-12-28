@@ -18,6 +18,7 @@ import { t, tf } from '../../../i18n';
 import type { AppSettings, SettingName } from '../../../managers/settings/app-settings';
 import { SettingsChangedEventPayload } from '../../../managers/settings/settings-events';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
+import { getTextSizeMode, type TextSizeMode } from '../../../managers/settings/text-size';
 import { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
 import { ACCENT_NAMES, ACCENT_PALETTES, accentContrast, type AccentName } from '../../../theme/accent-palettes';
 
@@ -45,7 +46,7 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
     @observable isActive = false;
     @observable nusach: Nusach;
     @observable timeCalcMethod: TimeCalcMethod;
-    @observable useLargeFont: boolean;
+    @observable textSizeMode: TextSizeMode;
     @observable theme: Theme;
     @observable accent: string;
     @observable showVeanenu: boolean;
@@ -64,9 +65,10 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
         { value: TimeCalcMethod.Gra, title: t('Gra') },
         { value: TimeCalcMethod.Mga, title: t('Mga') },
     ];
-    readonly fontSizeOptions: readonly SettingOption<boolean>[] = [
-        { value: false, title: t('FontSizeSettingLabelRegular') },
-        { value: true, title: t('FontSizeSettingLabelLarge') },
+    readonly fontSizeOptions: readonly SettingOption<TextSizeMode>[] = [
+        { value: 'regular', title: t('FontSizeSettingLabelRegular') },
+        { value: 'large', title: t('FontSizeSettingLabelLarge') },
+        { value: 'pinch', title: t('FontSizeSettingLabelPinch') },
     ];
     readonly themeOptions: readonly SettingOption<Theme>[] = [
         { value: Theme.FromOS, title: t('ThemeNameFromOS') },
@@ -99,7 +101,7 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
         super(interactionManager, logger);
         this.nusach = settingsManager.get('nusach');
         this.timeCalcMethod = settingsManager.get('timeCalcMethod');
-        this.useLargeFont = settingsManager.get('useLargeFont');
+        this.textSizeMode = getTextSizeMode(settingsManager);
         this.theme = settingsManager.get('theme');
         this.accent = settingsManager.get('accent');
         this.showVeanenu = settingsManager.get('showVeanenu');
@@ -147,9 +149,13 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
         this.save('timeCalcMethod', value);
     }
 
-    @action.bound setUseLargeFont(value: boolean): void {
-        this.useLargeFont = value;
-        this.save('useLargeFont', value);
+    @action.bound setTextSizeMode(value: TextSizeMode): void {
+        this.textSizeMode = value;
+        this.save('usePinchTextSize', value === 'pinch');
+        // Pinching starts from the size there was, so it stays saved.
+        if (value !== 'pinch') {
+            this.save('useLargeFont', value === 'large');
+        }
     }
 
     @action.bound setTheme(value: Theme): void {

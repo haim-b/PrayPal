@@ -15,6 +15,7 @@ import {
 import { t } from '../../../i18n';
 import { PrayersManager } from '../../../managers/prayers/PrayersManager';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
+import { getTextSize } from '../../../managers/settings/text-size';
 import { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
 import { askDay } from '../../common/day-question';
 import { PageViewModelBase } from '../../common/PageViewModelBase';
@@ -58,9 +59,9 @@ export class MeeinShaloshViewModel extends PageViewModelBase implements ActiveAw
         return t('MeeinShaloshTitle');
     }
 
-    /** The blessing follows the large-font setting, as the reader does (issue #13). */
-    get useLargeFont(): boolean {
-        return this.settingsManager.get('useLargeFont');
+    /** The blessing follows the size setting, as the reader does (issue #13). */
+    get textSize(): number {
+        return getTextSize(this.settingsManager);
     }
 
     /** The blessing, or undefined until something is chosen. */
