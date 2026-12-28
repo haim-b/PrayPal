@@ -330,7 +330,8 @@ describe('SummaryViewModel', () => {
         getCurrentPrayer: async () => undefined,
         getSunrise: async () => undefined,
         getSunset: async () => undefined,
-        getCandleLighting: async () => undefined,
+        getAlot: async () => undefined,
+        getShabbatTimes: async () => ({ start: undefined, end: undefined }),
         getKiddushLevanah: async () => undefined,
         getNightChatzot: async () => undefined,
     });
@@ -432,6 +433,42 @@ describe('SummaryViewModel', () => {
                 expect(await titlesFor(gender)).toEqual(['ערבית', 'קידוש לבנה', 'קריאת שמע על המיטה', 'ברכת המזון']);
             }
             expect(await titlesFor(Gender.Female)).toEqual(['ערבית', 'קריאת שמע על המיטה', 'ברכת המזון']);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('shows dawn and the times of Shabbat by the chosen opinions (issue #69)', async () => {
+        vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+        try {
+            const settings = fakeSettings();
+            const zmanim = new ZmanimManagerImpl(location, settings);
+            const minutes = async () => {
+                const vm = createSummary(
+                    {
+                        getAlot: (date) => zmanim.getAlot(date),
+                        getSunrise: (date) => zmanim.getSunrise(date),
+                        getShabbatTimes: (now) => zmanim.getShabbatTimes(now),
+                    },
+                    settings,
+                );
+                await showAt(vm, new Date(2026, 10, 17, 12));
+                return ['עלות השחר', 'כניסת שבת', 'צאת שבת'].map((title) => {
+                    const row = vm.groups.flatMap((group) => group.items).find((item) => item.title === title)!;
+                    const [h, m] = row.subtitle!.match(/\d+/g)!.map(Number);
+                    return h * 60 + m;
+                });
+            };
+
+            const before = await minutes();
+            await settings.set('alot', '90min');
+            await settings.set('candleLightingMinutes', 40);
+            await settings.set('shabbatEnd', '72min');
+            const after = await minutes();
+
+            expect(after[0]).toBeLessThan(before[0]);
+            expect(before[1] - after[1]).toBe(22);
+            expect(after[2]).toBeGreaterThan(before[2] + 30);
         } finally {
             vi.useRealTimers();
         }

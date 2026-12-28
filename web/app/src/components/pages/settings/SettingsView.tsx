@@ -7,12 +7,12 @@ import {
     Flex,
     Heading,
     NativeSelect,
-    Separator,
     Stack,
     Switch,
     type HTMLChakraProps,
 } from '@chakra-ui/react';
 import { observer } from 'mobx-react-lite';
+import type { ReactNode } from 'react';
 import type { PropsWithViewModel } from 'mvvm-lib';
 import { bindCommand } from 'mvvm-mobx';
 import { t } from '../../../i18n';
@@ -31,35 +31,66 @@ const PermissionReason = permissionRow.withContext<HTMLParagraphElement, HTMLCha
 export const SettingsView = observer(({ viewModel: vm }: PropsWithViewModel<SettingsViewModel>) => (
     <ScrollArea>
         <PageContent>
-            <Stack gap="5">
-                <SelectSetting label={t('NusachSettingLabel')} value={vm.nusach} options={vm.nusachOptions} onChange={vm.setNusach} />
-                <SelectSetting label={t('GenderSettingLabel')} value={vm.gender} options={vm.genderOptions} onChange={vm.setGender} />
-                <SelectSetting
-                    label={t('TimeCalcMethodLabel')}
-                    value={vm.timeCalcMethod}
-                    options={vm.timeCalcMethodOptions}
-                    onChange={vm.setTimeCalcMethod}
-                />
-                <SelectSetting
-                    label={t('FontSizeSettingLabel')}
-                    value={vm.textSizeMode}
-                    options={vm.fontSizeOptions}
-                    onChange={vm.setTextSizeMode}
-                />
-                <SelectSetting label={t('ThemeSettingLabel')} value={vm.theme} options={vm.themeOptions} onChange={vm.setTheme} />
-                <AccentSetting value={vm.accent} options={vm.accentOptions} onChange={vm.setAccent} />
+            <Stack gap="8">
+                <SettingsGroup title={t('PrayerSettingsTitle')}>
+                    <SelectSetting label={t('NusachSettingLabel')} value={vm.nusach} options={vm.nusachOptions} onChange={vm.setNusach} />
+                    <SelectSetting label={t('GenderSettingLabel')} value={vm.gender} options={vm.genderOptions} onChange={vm.setGender} />
+                    {vm.showVeanenuSetting && (
+                        <SwitchSetting label={t('ShowVeanenu')} checked={vm.showVeanenu} onChange={vm.setShowVeanenu} />
+                    )}
+                </SettingsGroup>
 
-                {vm.showVeanenuSetting && (
-                    <SwitchSetting label={t('ShowVeanenu')} checked={vm.showVeanenu} onChange={vm.setShowVeanenu} />
-                )}
-                <SwitchSetting
-                    label={t('UseChulSettingTitle')}
-                    details={t('UseChulSettingDescription')}
-                    checked={vm.isInChul}
-                    onChange={vm.setIsInChul}
-                />
+                <SettingsGroup title={t('TimeSettingsTitle')}>
+                    <SelectSetting
+                        label={t('TimeCalcMethodLabel')}
+                        value={vm.timeCalcMethod}
+                        options={vm.timeCalcMethodOptions}
+                        onChange={vm.setTimeCalcMethod}
+                    />
+                    <SelectSetting
+                        label={t('AlotSettingLabel')}
+                        value={vm.alot}
+                        options={vm.alotOptions}
+                        onChange={vm.setAlot}
+                    />
+                    <SelectSetting
+                        label={t('NightfallSettingLabel')}
+                        value={vm.nightfall}
+                        options={vm.nightfallOptions}
+                        onChange={vm.setNightfall}
+                    />
+                    <SelectSetting
+                        label={t('CandleLightingSettingLabel')}
+                        value={vm.candleLightingMinutes}
+                        options={vm.candleLightingOptions}
+                        onChange={vm.setCandleLightingMinutes}
+                    />
+                    <SelectSetting
+                        label={t('ShabbatEndSettingLabel')}
+                        value={vm.shabbatEnd}
+                        options={vm.shabbatEndOptions}
+                        onChange={vm.setShabbatEnd}
+                    />
+                    <SwitchSetting
+                        label={t('UseChulSettingTitle')}
+                        details={t('UseChulSettingDescription')}
+                        checked={vm.isInChul}
+                        onChange={vm.setIsInChul}
+                    />
+                </SettingsGroup>
 
-                <Stack gap="3" pt="2">
+                <SettingsGroup title={t('DisplaySettingsTitle')}>
+                    <SelectSetting
+                        label={t('FontSizeSettingLabel')}
+                        value={vm.textSizeMode}
+                        options={vm.fontSizeOptions}
+                        onChange={vm.setTextSizeMode}
+                    />
+                    <SelectSetting label={t('ThemeSettingLabel')} value={vm.theme} options={vm.themeOptions} onChange={vm.setTheme} />
+                    <AccentSetting value={vm.accent} options={vm.accentOptions} onChange={vm.setAccent} />
+                </SettingsGroup>
+
+                <SettingsGroup title={t('PermissionsTitle')}>
                     <AppText whiteSpace="pre-line">{t('PermissionsTableInstruction')}</AppText>
                     {vm.arePermissionsRequired && (
                         <Button alignSelf="start" variant="primary" {...bindCommand(vm.requestPermissionsCommand)}>
@@ -79,24 +110,29 @@ export const SettingsView = observer(({ viewModel: vm }: PropsWithViewModel<Sett
                             </PermissionRow>
                         ))}
                     </Stack>
-                </Stack>
+                </SettingsGroup>
 
-                <Separator />
-
-                <Stack gap="2">
-                    <Heading as="h2" size="sm">
-                        {t('ContactUsLabel')}
-                    </Heading>
+                <SettingsGroup title={t('ContactUsLabel')}>
                     <AppText variant="secondary">{t('ReportIssueDescription')}</AppText>
                     <Button alignSelf="start" variant="secondary" {...bindCommand(vm.reportIssueCommand)}>
                         <FeedbackIcon />
                         {t('ReportIssueButton')}
                     </Button>
-                </Stack>
+                </SettingsGroup>
             </Stack>
         </PageContent>
     </ScrollArea>
 ));
+
+/** Settings on one subject, under its title. */
+const SettingsGroup = ({ title, children }: { title: string; children: ReactNode }) => (
+    <Stack as="section" gap="5">
+        <Heading as="h2" size="md" tone="accent" pb="1" borderBottomWidth="1px">
+            {title}
+        </Heading>
+        {children}
+    </Stack>
+);
 
 interface SelectSettingProps<T> {
     label: string;

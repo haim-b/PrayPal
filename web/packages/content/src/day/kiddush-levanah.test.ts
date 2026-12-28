@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Nusach } from '@praypal/contracts';
+import { DEFAULT_ZMANIM_OPTIONS, Nusach } from '@praypal/contracts';
 import { getKiddushLevanahNow } from './kiddush-levanah';
 import { JERUSALEM } from './zmanim';
 
@@ -32,6 +32,16 @@ describe('Kiddush Levanah (issue #58)', () => {
         expect(isSaid(at(11, 18, 1))).toBe(true);
         expect(isSaid(at(11, 18, 5))).toBe(true);
         expect(isSaid(at(11, 18, 8))).toBe(false);
+    });
+
+    it('starts at the chosen nightfall (issue #69)', () => {
+        const options = { ...DEFAULT_ZMANIM_OPTIONS, nightfall: '72min' as const };
+        const isSaidLater = (now: Date) =>
+            getKiddushLevanahNow(now, JERUSALEM, Nusach.Ashkenaz, true, undefined, options) !== undefined;
+        // Sunset is about 16:40.
+        expect(isSaid(at(11, 17, 17, 30))).toBe(true);
+        expect(isSaidLater(at(11, 17, 17, 30))).toBe(false);
+        expect(isSaidLater(at(11, 17, 18, 0))).toBe(true);
     });
 
     it("isn't on Friday night", () => {

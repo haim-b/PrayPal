@@ -1,15 +1,29 @@
 import { JewishCalendar } from 'kosher-zmanim';
 import { describe, expect, it } from 'vitest';
-import { DayCritical, Prayer, TimeCalcMethod } from '@praypal/contracts';
+import {
+    ALOT_OFFSETS,
+    CANDLE_LIGHTING_MINUTES,
+    DEFAULT_ZMANIM_OPTIONS,
+    DayCritical,
+    NIGHTFALL_OFFSETS,
+    Prayer,
+    SHABBAT_END_OFFSETS,
+    TimeCalcMethod,
+    type Geoposition,
+    type ZmanimOptions,
+} from '@praypal/contracts';
 import { createJewishCalendar } from './calendar';
 import {
     JERUSALEM,
     createZmanimCalendar,
-    getCandleLighting,
+    getAlot,
+    getArvitInfo,
     getChanukahNights,
     getCurrentPrayer,
     getDayInfo,
     getMealDays,
+    getNightfall,
+    getShabbatTimes,
     getSofZmanTfila,
     getSunrise,
     getSunset,
@@ -145,20 +159,98 @@ describe('getUpcomingPrayers', () => {
     });
 });
 
-describe('getCandleLighting', () => {
-    const friday = (d: Date) => {
-        expect(d.getDay()).toBe(5);
-        expect(d.getDate()).toBe(26);
-        expect(minutesOfDay(d)).toBeGreaterThanOrEqual(19 * 60 + 20);
-        expect(minutesOfDay(d)).toBeLessThanOrEqual(19 * 60 + 40);
+describe('getShabbatTimes', () => {
+    // Sunset in Jerusalem on 26-27 June 2026 is about 19:49.
+    const isThisWeek = ({ start, end }: ReturnType<typeof getShabbatTimes>) => {
+        expect([start!.getDay(), start!.getDate(), end!.getDay(), end!.getDate()]).toEqual([5, 26, 6, 27]);
     };
+    const end = getShabbatTimes(at(24, 12), JERUSALEM).end!;
 
-    it("is this Friday's, 18 minutes before sunset", () => {
-        friday(getCandleLighting(at(24, 12), JERUSALEM, true)!);
+    it('is from 18 minutes before sunset on Friday until nightfall on Saturday', () => {
+        const times = getShabbatTimes(at(24, 12), JERUSALEM);
+        isThisWeek(times);
+        const friday = createZmanimCalendar(at(26, 12), JERUSALEM);
+        expect(getSunset(friday)!.getTime() - times.start!.getTime()).toBe(18 * 60_000);
+        expect(times.end).toEqual(createZmanimCalendar(at(27, 12), JERUSALEM).getTzais()!.toJSDate());
     });
 
-    it('on Shabbat is the Shabbat that started', () => {
-        friday(getCandleLighting(at(26, 21), JERUSALEM, true)!);
-        friday(getCandleLighting(at(27, 12), JERUSALEM, true)!);
+    it('is the same Shabbat from Sunday until it ends, and then the next', () => {
+        for (const now of [at(21, 0), at(26, 12), at(26, 21), at(27, 0), at(27, 12), at(27, 20), new Date(end.getTime() - 1000)]) {
+            isThisWeek(getShabbatTimes(now, JERUSALEM));
+        }
+        for (const now of [end, at(27, 23), at(28, 0)]) {
+            expect(getShabbatTimes(now, JERUSALEM).start!.getMonth()).toBe(6);
+        }
+    });
+
+    it('stays on a Shabbat that ends after midnight', () => {
+        const helsinki: Geoposition = { latitude: 60.17, longitude: 24.94 };
+        const options: ZmanimOptions = { ...DEFAULT_ZMANIM_OPTIONS, shabbatEnd: '72min' };
+        const zone = 'Europe/Helsinki';
+        // Sunset is about 22:50, in the same time as Jerusalem's in summer.
+        const times = getShabbatTimes(at(28, 0, 1), helsinki, zone, options);
+        expect([times.start!.getDate(), times.end!.getDate()]).toEqual([26, 28]);
+        expect(getShabbatTimes(at(28, 12), helsinki, zone, options).start!.getMonth()).toBe(6);
+    });
+});
+
+describe('the opinions on times (issue #69)', () => {
+    const days = { summer: new Date(2026, 5, 26, 12), winter: new Date(2026, 11, 25, 12) }; // Fridays
+    const HIGH: Geoposition = { ...JERUSALEM, altitude: 800 };
+
+    for (const [season, friday] of Object.entries(days)) {
+        for (const position of [JERUSALEM, HIGH]) {
+            const zc = createZmanimCalendar(friday, position);
+            const saturday = createZmanimCalendar(new Date(friday.getTime() + 24 * 3_600_000), position);
+            const name = `${season}, altitude ${position.altitude}`;
+
+            it(`keeps the usual times by default (${name})`, () => {
+                expect(getAlot(zc, DEFAULT_ZMANIM_OPTIONS.alot)).toEqual(zc.getAlosHashachar()!.toJSDate());
+                expect(getNightfall(zc, DEFAULT_ZMANIM_OPTIONS.nightfall)).toEqual(zc.getTzais()!.toJSDate());
+                expect(getShabbatTimes(friday, position).start).toEqual(zc.getCandleLighting()!.toJSDate());
+            });
+
+            it(`calculates each choice (${name})`, () => {
+                const minutesBetween = (a: Date, b: Date) => (b.getTime() - a.getTime()) / 60_000;
+                for (const offset of ALOT_OFFSETS) {
+                    const alot = getAlot(zc, offset)!;
+                    if (offset.endsWith('min')) {
+                        expect(minutesBetween(alot, getSunrise(zc)!)).toBeCloseTo(parseFloat(offset), 3);
+                    }
+                }
+                expect(getAlot(zc, '19.8deg')).toEqual(zc.getAlos19Point8Degrees()!.toJSDate());
+
+                for (const nightfall of NIGHTFALL_OFFSETS) {
+                    const options = { ...DEFAULT_ZMANIM_OPTIONS, nightfall };
+                    const arvit = getArvitInfo(friday, position, undefined, options)!;
+                    expect(arvit.start).toEqual(getNightfall(zc, nightfall));
+                    if (nightfall.endsWith('min')) {
+                        expect(minutesBetween(getSunset(zc)!, arvit.start)).toBeCloseTo(parseFloat(nightfall), 3);
+                    }
+                    const during = new Date(arvit.start.getTime() + 1000);
+                    expect(getCurrentPrayer(during, position, TimeCalcMethod.Gra, undefined, options)?.prayer).toBe(Prayer.Arvit);
+                    const before = new Date(arvit.start.getTime() - 1000);
+                    expect(getCurrentPrayer(before, position, TimeCalcMethod.Gra, undefined, options)).toBeUndefined();
+                }
+
+                for (const candleLightingMinutes of CANDLE_LIGHTING_MINUTES) {
+                    const { start } = getShabbatTimes(friday, position, undefined, { ...DEFAULT_ZMANIM_OPTIONS, candleLightingMinutes });
+                    expect(minutesBetween(start!, zc.getSeaLevelSunset()!.toJSDate())).toBeCloseTo(candleLightingMinutes, 3);
+                }
+
+                for (const shabbatEnd of SHABBAT_END_OFFSETS) {
+                    const { end } = getShabbatTimes(friday, position, undefined, { ...DEFAULT_ZMANIM_OPTIONS, shabbatEnd });
+                    expect(end).toEqual(getNightfall(saturday, shabbatEnd));
+                }
+            });
+        }
+    }
+
+    it('uses the chosen dawn for the meal question', () => {
+        // On 22 June, dawn is about 4:03 at 16.1 degrees, and later than that at 72 minutes.
+        const alot72 = getAlot(createZmanimCalendar(at(22, 12), JERUSALEM), '72min')!;
+        const now = new Date(alot72.getTime() - 60_000);
+        expect(getMealDays(now, JERUSALEM, true)).toBeUndefined();
+        expect(getMealDays(now, JERUSALEM, true, undefined, { ...DEFAULT_ZMANIM_OPTIONS, alot: '72min' })).toBeDefined();
     });
 });

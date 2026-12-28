@@ -3,8 +3,8 @@
  * way to the next molad.
  */
 import { JewishCalendar } from 'kosher-zmanim';
-import { Nusach, type Geoposition } from '@praypal/contracts';
-import { createZmanimCalendar, getDayInfo, getSunrise } from './zmanim';
+import { DEFAULT_ZMANIM_OPTIONS, Nusach, type Geoposition, type ZmanimOptions } from '@praypal/contracts';
+import { createZmanimCalendar, getDayInfo, getNightfall, getSunrise } from './zmanim';
 
 export interface KiddushLevanahTime {
     /** The earliest time this month: 3 days after the molad, or 7 for Edot HaMizrach and Baladi. */
@@ -31,9 +31,10 @@ export function getKiddushLevanahNow(
     nusach: Nusach,
     inIsrael: boolean,
     timeZoneId?: string,
+    options: ZmanimOptions = DEFAULT_ZMANIM_OPTIONS,
 ): KiddushLevanahTime | undefined {
     const zc = createZmanimCalendar(now, position, timeZoneId);
-    const nightfall = zc.getTzais()?.toJSDate();
+    const nightfall = getNightfall(zc, options.nightfall);
     const sunrise = getSunrise(zc);
     const isNight = (nightfall !== undefined && now >= nightfall) || (sunrise !== undefined && now < sunrise);
     if (!isNight) {

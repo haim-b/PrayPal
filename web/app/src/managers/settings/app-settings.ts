@@ -1,4 +1,4 @@
-import { Gender, Nusach, Theme, TimeCalcMethod } from '@praypal/contracts';
+import { DEFAULT_ZMANIM_OPTIONS, Gender, Nusach, Theme, TimeCalcMethod, type ZmanOffset } from '@praypal/contracts';
 
 /** The user's settings (from the static `Settings` class in C#). */
 export interface AppSettings {
@@ -20,6 +20,11 @@ export interface AppSettings {
     autoScrollSpeed: number;
     showVeanenu: boolean;
     timeCalcMethod: TimeCalcMethod;
+    /** How the times that have several opinions are calculated (issue #69; see `ZmanimOptions`). */
+    candleLightingMinutes: number;
+    shabbatEnd: ZmanOffset;
+    alot: ZmanOffset;
+    nightfall: ZmanOffset;
 }
 
 export type SettingName = keyof AppSettings;
@@ -38,6 +43,7 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
     autoScrollSpeed: 5,
     showVeanenu: false,
     timeCalcMethod: TimeCalcMethod.Gra,
+    ...DEFAULT_ZMANIM_OPTIONS,
 };
 
 /** Storage keys, the same names the Xamarin app used. */
@@ -55,12 +61,20 @@ export const SETTING_KEYS: Readonly<Record<SettingName, string>> = {
     autoScrollSpeed: 'AutoScrollSpeed',
     showVeanenu: 'ShowVeanenu',
     timeCalcMethod: 'TimeCalcMethod',
+    candleLightingMinutes: 'CandleLightingMinutes',
+    shabbatEnd: 'ShabbatEnd',
+    alot: 'Alot',
+    nightfall: 'Nightfall',
 };
 
 /** Settings that change times or texts, so screens showing them must reload (`Settings.TimeAffecingSettings`). */
 export const TIME_AFFECTING_SETTINGS: ReadonlySet<SettingName> = new Set<SettingName>([
     'useLocation',
     'timeCalcMethod',
+    'candleLightingMinutes',
+    'shabbatEnd',
+    'alot',
+    'nightfall',
     'isInIsrael',
     'nusach',
     'gender',

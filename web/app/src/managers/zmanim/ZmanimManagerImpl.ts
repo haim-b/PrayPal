@@ -1,10 +1,10 @@
 import { inject, injectable } from 'inversify';
-import { DayCritical, type Geoposition, type PrayerInfo } from '@praypal/contracts';
+import { DayCritical, type Geoposition, type PrayerInfo, type ZmanimOptions } from '@praypal/contracts';
 import {
     JERUSALEM,
     createZmanimCalendar,
+    getAlot,
     getArvitInfo,
-    getCandleLighting,
     getChanukahNights,
     getCurrentPrayer,
     getDayInfo,
@@ -12,6 +12,7 @@ import {
     getMealDays,
     getMinchaInfo,
     getNightChatzot,
+    getShabbatTimes,
     getShacharitInfo,
     getSunrise,
     getSunset,
@@ -19,6 +20,7 @@ import {
     type DayChoice,
     type DayJewishInfo,
     type KiddushLevanahTime,
+    type ShabbatTimes,
 } from '@praypal/content';
 import { LocationManager } from '../location/LocationManager';
 import { SettingsManager } from '../settings/SettingsManager';
@@ -37,15 +39,15 @@ export class ZmanimManagerImpl implements ZmanimManager {
     }
 
     async getDayInfo(dayCritical: DayCritical = DayCritical.None, now: Date = new Date()): Promise<DayJewishInfo> {
-        return getDayInfo(now, await this.position(), this.isInIsrael(), dayCritical);
+        return getDayInfo(now, await this.position(), this.isInIsrael(), dayCritical, undefined, this.options());
     }
 
     async getMealDays(now: Date = new Date()): Promise<DayChoice | undefined> {
-        return getMealDays(now, await this.position(), this.isInIsrael());
+        return getMealDays(now, await this.position(), this.isInIsrael(), undefined, this.options());
     }
 
     async getChanukahNights(now: Date = new Date()): Promise<DayJewishInfo[]> {
-        return getChanukahNights(now, await this.position(), this.isInIsrael());
+        return getChanukahNights(now, await this.position(), this.isInIsrael(), undefined, this.options());
     }
 
     async getShacharitInfo(date: Date = new Date()): Promise<PrayerInfo | undefined> {
@@ -57,15 +59,19 @@ export class ZmanimManagerImpl implements ZmanimManager {
     }
 
     async getArvitInfo(date: Date = new Date()): Promise<PrayerInfo | undefined> {
-        return getArvitInfo(date, await this.position());
+        return getArvitInfo(date, await this.position(), undefined, this.options());
     }
 
     async getUpcomingPrayers(now: Date = new Date()): Promise<PrayerInfo[]> {
-        return getUpcomingPrayers(now, await this.position(), this.method());
+        return getUpcomingPrayers(now, await this.position(), this.method(), undefined, this.options());
     }
 
     async getCurrentPrayer(now: Date = new Date()): Promise<PrayerInfo | undefined> {
-        return getCurrentPrayer(now, await this.position(), this.method());
+        return getCurrentPrayer(now, await this.position(), this.method(), undefined, this.options());
+    }
+
+    async getAlot(date: Date = new Date()): Promise<Date | undefined> {
+        return getAlot(createZmanimCalendar(date, await this.position()), this.options().alot);
     }
 
     async getSunrise(date: Date = new Date()): Promise<Date | undefined> {
@@ -76,8 +82,8 @@ export class ZmanimManagerImpl implements ZmanimManager {
         return getSunset(createZmanimCalendar(date, await this.position()));
     }
 
-    async getCandleLighting(now: Date = new Date()): Promise<Date | undefined> {
-        return getCandleLighting(now, await this.position(), this.isInIsrael());
+    async getShabbatTimes(now: Date = new Date()): Promise<ShabbatTimes> {
+        return getShabbatTimes(now, await this.position(), undefined, this.options());
     }
 
     async getNightChatzot(fallBackToCivilMidnight: boolean, date: Date = new Date()): Promise<Date | undefined> {
@@ -85,7 +91,14 @@ export class ZmanimManagerImpl implements ZmanimManager {
     }
 
     async getKiddushLevanah(now: Date = new Date()): Promise<KiddushLevanahTime | undefined> {
-        return getKiddushLevanahNow(now, await this.position(), this.settingsManager.get('nusach'), this.isInIsrael());
+        return getKiddushLevanahNow(
+            now,
+            await this.position(),
+            this.settingsManager.get('nusach'),
+            this.isInIsrael(),
+            undefined,
+            this.options(),
+        );
     }
 
     private async position(): Promise<Geoposition> {
@@ -98,5 +111,15 @@ export class ZmanimManagerImpl implements ZmanimManager {
 
     private method() {
         return this.settingsManager.get('timeCalcMethod');
+    }
+
+    /** The opinions the user chose (issue #69). */
+    private options(): ZmanimOptions {
+        return {
+            candleLightingMinutes: this.settingsManager.get('candleLightingMinutes'),
+            alot: this.settingsManager.get('alot'),
+            nightfall: this.settingsManager.get('nightfall'),
+            shabbatEnd: this.settingsManager.get('shabbatEnd'),
+        };
     }
 }

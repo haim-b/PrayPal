@@ -11,7 +11,7 @@ import {
 import { t, tf } from '../../../i18n';
 import type { SettingsManager } from '../../../managers/settings/SettingsManager';
 import type { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
-import { createOmerItem, createPrayerItems } from '../../common/day-items';
+import { createOmerItem, createPrayerItems, createShabbatItems } from '../../common/day-items';
 import { formatDayName, formatShortDate, formatTime } from '../../common/format';
 import { ListItemViewModel } from '../../common/ListItemViewModel';
 
@@ -66,15 +66,19 @@ export class DayTimesViewModel {
             items.push(...createPrayerItems(await this.zmanimManager.getMinchaInfo(date), nusach));
             items.push(...createPrayerItems(await this.zmanimManager.getArvitInfo(date), nusach));
 
+            const alot = await this.zmanimManager.getAlot(date);
+            if (alot) {
+                items.push(ListItemViewModel.info(t('Alot'), formatTime(alot)));
+            }
+
             const sunset = await this.zmanimManager.getSunset(date);
             if (sunset) {
                 items.push(ListItemViewModel.info(t('Sunset'), formatTime(sunset)));
             }
 
-            const candleLighting = await this.zmanimManager.getCandleLighting(date);
-            if (candleLighting) {
-                items.push(ListItemViewModel.info(t('KnissatShabbat'), formatTime(candleLighting)));
-            }
+            // At midday, so Sunday has the coming Shabbat even where the last one ends after midnight.
+            const midday = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+            items.push(...createShabbatItems(await this.zmanimManager.getShabbatTimes(midday)));
 
             const omer = createOmerItem(jc);
             if (omer) {

@@ -18,7 +18,7 @@ import { t, tf } from '../../../i18n';
 import { LocationManager } from '../../../managers/location/LocationManager';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
 import { ZmanimManager } from '../../../managers/zmanim/ZmanimManager';
-import { createOmerItem, createPrayerItems, kiddushLevanahTitle } from '../../common/day-items';
+import { createOmerItem, createPrayerItems, createShabbatItems, kiddushLevanahTitle } from '../../common/day-items';
 import { ShmaReminder } from '../../common/ShmaReminder';
 import { formatDayName, formatTime, formatTimeRange } from '../../common/format';
 import { ListGroupViewModel, ListItemViewModel } from '../../common/ListItemViewModel';
@@ -217,6 +217,11 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
         items.push(...createPrayerItems(await this.zmanimManager.getMinchaInfo(date), nusach, this.openCommand));
         items.push(...createPrayerItems(await this.zmanimManager.getArvitInfo(date), nusach, this.openCommand));
 
+        const alot = await this.zmanimManager.getAlot();
+        if (alot) {
+            items.push(ListItemViewModel.info(t('Alot'), formatTime(alot)));
+        }
+
         const sunrise = await this.zmanimManager.getSunrise();
         if (sunrise) {
             items.push(ListItemViewModel.info(t('Sunrise'), formatTime(sunrise)));
@@ -247,10 +252,7 @@ export class SummaryViewModel extends PaneViewModelBase implements ActiveAware {
             this.logger.error('Failed to calculate the Parasha.', error instanceof Error ? error : undefined);
         }
 
-        const candleLighting = await this.zmanimManager.getCandleLighting(now);
-        if (candleLighting) {
-            items.push(ListItemViewModel.info(t('KnissatShabbat'), formatTime(candleLighting)));
-        }
+        items.push(...createShabbatItems(await this.zmanimManager.getShabbatTimes(now)));
 
         return items;
     }

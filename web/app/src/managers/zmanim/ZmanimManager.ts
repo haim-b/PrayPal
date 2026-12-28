@@ -1,5 +1,5 @@
 import type { DayCritical, Geoposition, PrayerInfo } from '@praypal/contracts';
-import type { DayChoice, DayJewishInfo, KiddushLevanahTime } from '@praypal/content';
+import type { DayChoice, DayJewishInfo, KiddushLevanahTime, ShabbatTimes } from '@praypal/content';
 
 /**
  * Jewish day and prayer times for the user's location and settings (`TimeService.cs`).
@@ -20,10 +20,12 @@ export interface ZmanimManager {
     getUpcomingPrayers(now?: Date): Promise<PrayerInfo[]>;
     /** The prayer whose time it is now, if any (`Utils.GetCurrentPrayerAsync`). */
     getCurrentPrayer(now?: Date): Promise<PrayerInfo | undefined>;
+    /** Dawn (alot hashachar). */
+    getAlot(date?: Date): Promise<Date | undefined>;
     getSunrise(date?: Date): Promise<Date | undefined>;
     getSunset(date?: Date): Promise<Date | undefined>;
-    /** Candle lighting for this week's Shabbat. */
-    getCandleLighting(now?: Date): Promise<Date | undefined>;
+    /** When this week's Shabbat starts and ends. */
+    getShabbatTimes(now?: Date): Promise<ShabbatTimes>;
     getNightChatzot(fallBackToCivilMidnight: boolean, date?: Date): Promise<Date | undefined>;
     /** This month's time for Kiddush Levanah in the user's nusach, if it may be said now (issue #58). */
     getKiddushLevanah(now?: Date): Promise<KiddushLevanahTime | undefined>;

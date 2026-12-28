@@ -1,7 +1,7 @@
 /** Rows shared by the summary and the calendar's day times (`SummaryPageViewModel.cs`, `DayTimesViewModel.cs`). */
 import type { Command } from 'mvvm-mobx';
 import { Nusach, Prayer, PrayerNames, type PrayerInfo } from '@praypal/contracts';
-import type { JewishCalendar } from '@praypal/content';
+import type { JewishCalendar, ShabbatTimes } from '@praypal/content';
 import { t, tf } from '../../i18n';
 import { formatTime, formatTimeRange } from './format';
 import { ListItemViewModel } from './ListItemViewModel';
@@ -58,6 +58,18 @@ export function createPrayerItems(
         items.push(ListItemViewModel.info(t('EndTimeOfShma'), formatTime(info.endOfShma)));
     }
 
+    return items;
+}
+
+/** When Shabbat starts and ends. */
+export function createShabbatItems({ start, end }: ShabbatTimes): ListItemViewModel[] {
+    const items: ListItemViewModel[] = [];
+    if (start) {
+        items.push(ListItemViewModel.info(t('KnissatShabbat'), formatTime(start)));
+    }
+    if (end) {
+        items.push(ListItemViewModel.info(t('ShabbatEnd'), formatTime(end)));
+    }
     return items;
 }
 

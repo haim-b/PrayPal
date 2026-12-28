@@ -6,14 +6,19 @@ import { handleActiveAwareWithCallback, type ActiveAware, type Cleanup } from 'm
 import { InteractionManager, RelayCommand } from 'mvvm-mobx';
 import { PaneViewModelBase, subscribe } from 'mvvm-lib-local';
 import {
+    ALOT_OFFSETS,
+    CANDLE_LIGHTING_MINUTES,
     ExternalLinksService,
     Gender,
+    NIGHTFALL_OFFSETS,
     Nusach,
     PermissionsService,
+    SHABBAT_END_OFFSETS,
     TelemetryService,
     Theme,
     TimeCalcMethod,
     type PermissionKind,
+    type ZmanOffset,
 } from '@praypal/contracts';
 import { t, tf } from '../../../i18n';
 import type { AppSettings, SettingName } from '../../../managers/settings/app-settings';
@@ -29,6 +34,20 @@ const REPORT_ISSUE_URL = 'https://github.com/haim-b/PrayPal/issues/new';
 export interface SettingOption<T> {
     readonly value: T;
     readonly title: string;
+}
+
+/** The opinions on a time, by the sun's angle, or by minutes before sunrise or after sunset. */
+function createOffsetOptions(offsets: readonly ZmanOffset[], from: 'sunrise' | 'sunset'): readonly SettingOption<ZmanOffset>[] {
+    const getKey = (offset: ZmanOffset) => {
+        if (offset.endsWith('deg')) {
+            return 'ZmanDegrees';
+        }
+        if (from === 'sunrise') {
+            return 'ZmanMinutesBeforeSunrise';
+        }
+        return offset === '72min' ? 'ZmanRabbenuTam' : 'ZmanMinutesAfterSunset';
+    };
+    return offsets.map((value) => ({ value, title: tf(getKey(value), parseFloat(value)) }));
 }
 
 /** A permission the app uses, and why (`PermissionInfo` in `SettingsViewModel.cs`). */
@@ -48,6 +67,10 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
     @observable nusach: Nusach;
     @observable gender: Gender;
     @observable timeCalcMethod: TimeCalcMethod;
+    @observable candleLightingMinutes: number;
+    @observable shabbatEnd: ZmanOffset;
+    @observable alot: ZmanOffset;
+    @observable nightfall: ZmanOffset;
     @observable textSizeMode: TextSizeMode;
     @observable theme: Theme;
     @observable accent: string;
@@ -72,6 +95,13 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
         { value: TimeCalcMethod.Gra, title: t('Gra') },
         { value: TimeCalcMethod.Mga, title: t('Mga') },
     ];
+    readonly candleLightingOptions: readonly SettingOption<number>[] = CANDLE_LIGHTING_MINUTES.map((value) => ({
+        value,
+        title: tf('ZmanMinutesBeforeSunset', value),
+    }));
+    readonly shabbatEndOptions = createOffsetOptions(SHABBAT_END_OFFSETS, 'sunset');
+    readonly alotOptions = createOffsetOptions(ALOT_OFFSETS, 'sunrise');
+    readonly nightfallOptions = createOffsetOptions(NIGHTFALL_OFFSETS, 'sunset');
     readonly fontSizeOptions: readonly SettingOption<TextSizeMode>[] = [
         { value: 'regular', title: t('FontSizeSettingLabelRegular') },
         { value: 'large', title: t('FontSizeSettingLabelLarge') },
@@ -109,6 +139,10 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
         this.nusach = settingsManager.get('nusach');
         this.gender = settingsManager.get('gender');
         this.timeCalcMethod = settingsManager.get('timeCalcMethod');
+        this.candleLightingMinutes = settingsManager.get('candleLightingMinutes');
+        this.shabbatEnd = settingsManager.get('shabbatEnd');
+        this.alot = settingsManager.get('alot');
+        this.nightfall = settingsManager.get('nightfall');
         this.textSizeMode = getTextSizeMode(settingsManager);
         this.theme = settingsManager.get('theme');
         this.accent = settingsManager.get('accent');
@@ -160,6 +194,26 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
     @action.bound setTimeCalcMethod(value: TimeCalcMethod): void {
         this.timeCalcMethod = value;
         this.save('timeCalcMethod', value);
+    }
+
+    @action.bound setCandleLightingMinutes(value: number): void {
+        this.candleLightingMinutes = value;
+        this.save('candleLightingMinutes', value);
+    }
+
+    @action.bound setShabbatEnd(value: ZmanOffset): void {
+        this.shabbatEnd = value;
+        this.save('shabbatEnd', value);
+    }
+
+    @action.bound setAlot(value: ZmanOffset): void {
+        this.alot = value;
+        this.save('alot', value);
+    }
+
+    @action.bound setNightfall(value: ZmanOffset): void {
+        this.nightfall = value;
+        this.save('nightfall', value);
     }
 
     @action.bound setTextSizeMode(value: TextSizeMode): void {

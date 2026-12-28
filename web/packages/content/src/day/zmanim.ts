@@ -5,7 +5,16 @@
  * Dates: a `Date` argument stands for a civil date and time in `timeZoneId` (the device time zone by default).
  */
 import { ComplexZmanimCalendar, DateTime, GeoLocation } from 'kosher-zmanim';
-import { DayCritical, Prayer, TimeCalcMethod, type Geoposition, type PrayerInfo } from '@praypal/contracts';
+import {
+    DEFAULT_ZMANIM_OPTIONS,
+    DayCritical,
+    Prayer,
+    TimeCalcMethod,
+    type Geoposition,
+    type PrayerInfo,
+    type ZmanOffset,
+    type ZmanimOptions,
+} from '@praypal/contracts';
 import { createJewishCalendar } from './calendar';
 import { DayJewishInfo } from './DayJewishInfo';
 
@@ -74,6 +83,34 @@ export function getSunset(zc: ComplexZmanimCalendar): Date | undefined {
     return toDate(zc.getSunset());
 }
 
+/**
+ * Splits an opinion into its number and unit. Minutes count from the sunrise or sunset that the app shows, so they
+ * match what the user sees.
+ */
+function parseOffset(offset: ZmanOffset): { value: number; isDegrees: boolean } {
+    return { value: parseFloat(offset), isDegrees: offset.endsWith('deg') };
+}
+
+/** Dawn (alot hashachar). */
+export function getAlot(zc: ComplexZmanimCalendar, offset: ZmanOffset): Date | undefined {
+    const { value, isDegrees } = parseOffset(offset);
+    return toDate(
+        isDegrees
+            ? zc.getSunriseOffsetByDegrees(ComplexZmanimCalendar.GEOMETRIC_ZENITH + value)
+            : ComplexZmanimCalendar.getTimeOffset(zc.getSunrise(), -value * MINUTE_MS),
+    );
+}
+
+/** Nightfall (tzet hakochavim), or the end of Shabbat. */
+export function getNightfall(zc: ComplexZmanimCalendar, offset: ZmanOffset): Date | undefined {
+    const { value, isDegrees } = parseOffset(offset);
+    return toDate(
+        isDegrees
+            ? zc.getSunsetOffsetByDegrees(ComplexZmanimCalendar.GEOMETRIC_ZENITH + value)
+            : ComplexZmanimCalendar.getTimeOffset(zc.getSunset(), value * MINUTE_MS),
+    );
+}
+
 export function getSofZmanShma(zc: ComplexZmanimCalendar, method: TimeCalcMethod): Date | undefined {
     return toDate(method === TimeCalcMethod.Gra ? zc.getSofZmanShmaGRA() : zc.getSofZmanShmaMGA());
 }
@@ -92,21 +129,26 @@ function zmanTimeOfDay(
     now: Date,
     position: Geoposition | undefined,
     timeZoneId: string | undefined,
-    zman: (zc: ComplexZmanimCalendar) => Zman,
+    zman: (zc: ComplexZmanimCalendar) => Date | undefined,
     fallbackHours: number,
 ): number {
-    const date = position ? toDate(zman(createZmanimCalendar(now, position, timeZoneId))) : undefined;
+    const date = position ? zman(createZmanimCalendar(now, position, timeZoneId)) : undefined;
     return date ? timeOfDayMs(date) : fallbackHours * HOUR_MS;
 }
 
 /** Midday (chatzot) of `now`'s civil date, as a time of day. */
 function chatzotTimeOfDay(now: Date, position: Geoposition | undefined, timeZoneId: string | undefined): number {
-    return zmanTimeOfDay(now, position, timeZoneId, (zc) => zc.getChatzos(), 12);
+    return zmanTimeOfDay(now, position, timeZoneId, (zc) => toDate(zc.getChatzos()), 12);
 }
 
 /** Dawn (alot hashachar) of `now`'s civil date, as a time of day. */
-function alotTimeOfDay(now: Date, position: Geoposition | undefined, timeZoneId: string | undefined): number {
-    return zmanTimeOfDay(now, position, timeZoneId, (zc) => zc.getAlosHashachar(), 5);
+function alotTimeOfDay(
+    now: Date,
+    position: Geoposition | undefined,
+    timeZoneId: string | undefined,
+    options: ZmanimOptions,
+): number {
+    return zmanTimeOfDay(now, position, timeZoneId, (zc) => getAlot(zc, options.alot), 5);
 }
 
 /**
@@ -126,6 +168,7 @@ export function getDayInfo(
     inIsrael: boolean,
     dayCritical: DayCritical = DayCritical.None,
     timeZoneId?: string,
+    options: ZmanimOptions = DEFAULT_ZMANIM_OPTIONS,
 ): DayJewishInfo {
     switch (dayCritical) {
         case DayCritical.PrevDay:
@@ -136,7 +179,7 @@ export function getDayInfo(
                 inIsrael,
             );
         case DayCritical.Candles: {
-            const nights = getChanukahNights(now, position, inIsrael, timeZoneId);
+            const nights = getChanukahNights(now, position, inIsrael, timeZoneId, options);
             if (nights.length) {
                 return nights[nights.length - 1];
             }
@@ -173,6 +216,7 @@ export function getMealDays(
     position: Geoposition | undefined,
     inIsrael: boolean,
     timeZoneId?: string,
+    options: ZmanimOptions = DEFAULT_ZMANIM_OPTIONS,
 ): DayChoice | undefined {
     if (!position) {
         return undefined;
@@ -185,7 +229,7 @@ export function getMealDays(
         return { earlier: daytimeDay(now, inIsrael), later: daytimeDay(addDays(now, 1), inIsrael) };
     }
 
-    if (time < alotTimeOfDay(now, position, timeZoneId)) {
+    if (time < alotTimeOfDay(now, position, timeZoneId, options)) {
         return { earlier: daytimeDay(addDays(now, -1), inIsrael), later: daytimeDay(now, inIsrael) };
     }
 
@@ -205,6 +249,7 @@ export function getChanukahNights(
     position: Geoposition | undefined,
     inIsrael: boolean,
     timeZoneId?: string,
+    options: ZmanimOptions = DEFAULT_ZMANIM_OPTIONS,
 ): DayJewishInfo[] {
     const time = timeOfDayMs(now);
     const lastNight = () => daytimeDay(now, inIsrael);
@@ -213,7 +258,7 @@ export function getChanukahNights(
 
     if (time >= chatzotTimeOfDay(now, position, timeZoneId)) {
         nights = [tonight()];
-    } else if (time < alotTimeOfDay(now, position, timeZoneId)) {
+    } else if (time < alotTimeOfDay(now, position, timeZoneId, options)) {
         nights = [lastNight()];
     } else {
         const last = lastNight();
@@ -255,8 +300,13 @@ export function getMinchaInfo(date: Date, position: Geoposition, timeZoneId?: st
 }
 
 /** Arvit: from nightfall until the next day's sunrise. */
-export function getArvitInfo(date: Date, position: Geoposition, timeZoneId?: string): PrayerInfo | undefined {
-    const start = toDate(createZmanimCalendar(date, position, timeZoneId).getTzais());
+export function getArvitInfo(
+    date: Date,
+    position: Geoposition,
+    timeZoneId?: string,
+    options: ZmanimOptions = DEFAULT_ZMANIM_OPTIONS,
+): PrayerInfo | undefined {
+    const start = getNightfall(createZmanimCalendar(date, position, timeZoneId), options.nightfall);
     const end = getSunrise(createZmanimCalendar(addDays(date, 1), position, timeZoneId));
 
     if (!start || !end) {
@@ -276,17 +326,18 @@ export function getUpcomingPrayers(
     position: Geoposition,
     method: TimeCalcMethod,
     timeZoneId?: string,
+    options: ZmanimOptions = DEFAULT_ZMANIM_OPTIONS,
 ): PrayerInfo[] {
     const prayers: PrayerInfo[] = [];
 
-    const lastNightsArvit = getArvitInfo(addDays(now, -1), position, timeZoneId);
+    const lastNightsArvit = getArvitInfo(addDays(now, -1), position, timeZoneId, options);
     if (lastNightsArvit && lastNightsArvit.end > now) {
         prayers.push(lastNightsArvit);
     }
 
-    addUpcomingPrayers(now, now, position, method, timeZoneId, prayers);
+    addUpcomingPrayers(now, now, position, method, timeZoneId, options, prayers);
     if (prayers.length < 3) {
-        addUpcomingPrayers(addDays(now, 1), now, position, method, timeZoneId, prayers);
+        addUpcomingPrayers(addDays(now, 1), now, position, method, timeZoneId, options, prayers);
     }
 
     return prayers.slice(0, 3);
@@ -298,6 +349,7 @@ function addUpcomingPrayers(
     position: Geoposition,
     method: TimeCalcMethod,
     timeZoneId: string | undefined,
+    options: ZmanimOptions,
     prayers: PrayerInfo[],
 ): void {
     const shacharit = getShacharitInfo(date, position, method, timeZoneId);
@@ -316,7 +368,7 @@ function addUpcomingPrayers(
         return;
     }
 
-    const arvit = getArvitInfo(date, position, timeZoneId);
+    const arvit = getArvitInfo(date, position, timeZoneId, options);
     if (arvit && arvit.end > now) {
         prayers.push(arvit);
     }
@@ -328,34 +380,42 @@ export function getCurrentPrayer(
     position: Geoposition,
     method: TimeCalcMethod,
     timeZoneId?: string,
+    options: ZmanimOptions = DEFAULT_ZMANIM_OPTIONS,
 ): PrayerInfo | undefined {
-    return getUpcomingPrayers(now, position, method, timeZoneId).find((p) => p.start <= now && now <= p.end);
+    return getUpcomingPrayers(now, position, method, timeZoneId, options).find((p) => p.start <= now && now <= p.end);
+}
+
+/** When Shabbat starts (candle lighting, on Friday) and ends (on Saturday night). */
+export interface ShabbatTimes {
+    readonly start: Date | undefined;
+    readonly end: Date | undefined;
 }
 
 /**
- * Candle lighting for this week's Shabbat (18 minutes before Friday's sunset).
- * On Shabbat itself (including Friday night) it is the Shabbat that has started.
+ * The times of this week's Shabbat; from when it starts until it ends, it is the Shabbat that has started.
  *
- * Changed from the C# code, which used Saturday's sunset by mistake, and which shifted the result by an hour
- * around daylight-saving changes to work around its time zone handling (`kosher-zmanim` handles that).
+ * Changed from the C# code, which used Saturday's sunset for candle lighting by mistake, and which shifted the result
+ * by an hour around daylight-saving changes to work around its time zone handling (`kosher-zmanim` handles that).
  */
-export function getCandleLighting(
+export function getShabbatTimes(
     now: Date,
     position: Geoposition,
-    inIsrael: boolean,
     timeZoneId?: string,
-): Date | undefined {
-    const today = getDayInfo(now, position, inIsrael, DayCritical.None, timeZoneId).jewishCalendar.getDate();
-    let date = new Date(today.year, today.month - 1, today.day);
+    options: ZmanimOptions = DEFAULT_ZMANIM_OPTIONS,
+): ShabbatTimes {
+    const endOf = (saturday: Date) =>
+        getNightfall(createZmanimCalendar(saturday, position, timeZoneId), options.shabbatEnd);
 
-    if (date.getDay() === 6) {
-        date = addDays(date, -1);
-    }
-    while (date.getDay() !== 5) {
-        date = addDays(date, 1);
+    // The last Saturday, or today. In the far north it may end after midnight.
+    let saturday = addDays(now, -((now.getDay() + 1) % 7));
+    const lastEnd = endOf(saturday);
+    if (lastEnd ? lastEnd <= now : now.getDay() !== 6) {
+        saturday = addDays(saturday, 7);
     }
 
-    return toDate(createZmanimCalendar(date, position, timeZoneId).getCandleLighting());
+    const friday = createZmanimCalendar(addDays(saturday, -1), position, timeZoneId);
+    friday.setCandleLightingOffset(options.candleLightingMinutes);
+    return { start: toDate(friday.getCandleLighting()), end: endOf(saturday) };
 }
 
 /**
