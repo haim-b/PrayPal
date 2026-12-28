@@ -467,7 +467,7 @@ describe('pull to refresh', () => {
 describe('TextReaderViewModel', () => {
     const END_OF_SHMA = new Date(2026, 10, 29, 9, 0);
 
-    function createReader(textName: string, generate?: PrayersManager['generate']) {
+    function createReader(textName: string, generate?: PrayersManager['generate'], settings = fakeSettings()) {
         const screenWake: ScreenWakeService = { isSupported: true, keepOn: vi.fn(async () => {}), allowSleep: vi.fn(async () => {}) };
         const prayers: PrayersManager = {
             hasText: () => true,
@@ -489,7 +489,7 @@ describe('TextReaderViewModel', () => {
         } as unknown as ZmanimManager;
         const reader = new TextReaderViewModel(
             prayers,
-            fakeSettings(),
+            settings,
             () => ({}) as TefillinMirrorViewModel,
             () => ({}) as CompassViewModel,
             new SingleConcurrentInteractionManager(),
@@ -579,6 +579,27 @@ describe('TextReaderViewModel', () => {
 
         reader.setRepetition(3, false);
         expect([...reader.repetitionSections]).toEqual([8]);
+    });
+
+    it('scrolls by itself at a speed that is kept, until the text is left (issue #62)', () => {
+        const settings = fakeSettings();
+        const { reader } = createReader('Shacharit', undefined, settings);
+        runInAction(() => (reader.isActive = true));
+        expect(reader.isAutoScrolling).toBe(false);
+
+        reader.setAutoScrolling(true);
+        reader.changeAutoScrollSpeed(1);
+        expect(reader.autoScrollSpeed).toBe(DEFAULT_SETTINGS.autoScrollSpeed + 1);
+        expect(createReader('Mincha', undefined, settings).reader.autoScrollSpeed).toBe(reader.autoScrollSpeed);
+
+        reader.changeAutoScrollSpeed(100);
+        expect(reader.canScrollFaster).toBe(false);
+        reader.changeAutoScrollSpeed(-100);
+        expect(reader.autoScrollSpeed).toBe(1);
+        expect(reader.canScrollSlower).toBe(false);
+
+        runInAction(() => (reader.isActive = false));
+        expect(reader.isAutoScrolling).toBe(false);
     });
 
     it('keeps the screen on only while a text is shown', async () => {

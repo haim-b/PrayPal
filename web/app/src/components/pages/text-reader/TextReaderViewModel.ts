@@ -21,6 +21,7 @@ import { askDay } from '../../common/day-question';
 import { PageViewModelBase } from '../../common/PageViewModelBase';
 import { SHMA_REMINDER_REFRESH_MS, ShmaReminder } from '../../common/ShmaReminder';
 import { CompassViewModel } from '../prayer-direction/CompassViewModel';
+import { clampAutoScrollSpeed, MAX_AUTO_SCROLL_SPEED } from './auto-scroll';
 import { TefillinMirrorViewModel } from './TefillinMirrorViewModel';
 
 /** A paragraph as the reader shows it. `index` counts the paragraphs of the whole text, from 0. */
@@ -73,6 +74,9 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
     /** The sections (each an Amida) shown as the chazan's repetition rather than the silent prayer (issue #61). */
     @observable.ref repetitionSections: ReadonlySet<number> = new Set();
     @observable isLoading = false;
+    /** The text scrolls by itself (issue #62), at a speed kept for the next texts. */
+    @observable isAutoScrolling = false;
+    @observable autoScrollSpeed: number;
     /** Shown above the text when it failed part way, or the text itself has a notice. */
     @observable message: { level: 'warning' | 'error'; text: string } | undefined = undefined;
 
@@ -92,7 +96,7 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
 
     constructor(
         @inject(PrayersManager) private readonly prayersManager: PrayersManager,
-        @inject(SettingsManager) settingsManager: SettingsManager,
+        @inject(SettingsManager) private readonly settingsManager: SettingsManager,
         @inject(factory(TefillinMirrorViewModel)) private readonly mirrorFactory: () => TefillinMirrorViewModel,
         @inject(factory(CompassViewModel)) compassFactory: () => CompassViewModel,
         @inject(NotificationsInteractionManager) private readonly notifications: InteractionManager,
@@ -105,6 +109,7 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
         super(interactionManager, logger, routesManager);
         this.compass = compassFactory();
         this.useLargeFont = settingsManager.get('useLargeFont');
+        this.autoScrollSpeed = clampAutoScrollSpeed(settingsManager.get('autoScrollSpeed'));
         makeObservable(this);
         // Within a prayer the screen stays on; elsewhere the device's own timeout applies (issue #50).
         handleActiveAwareWithCallback(
@@ -117,6 +122,7 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
             () => {
                 void this.screenWake.allowSleep();
                 this.stopShmaReminder();
+                this.setAutoScrolling(false);
             },
         );
     }
@@ -202,6 +208,23 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
             sections.delete(sectionIndex);
         }
         this.repetitionSections = sections;
+    }
+
+    @action.bound setAutoScrolling(isOn: boolean): void {
+        this.isAutoScrolling = isOn;
+    }
+
+    @computed get canScrollFaster(): boolean {
+        return this.autoScrollSpeed < MAX_AUTO_SCROLL_SPEED;
+    }
+
+    @computed get canScrollSlower(): boolean {
+        return this.autoScrollSpeed > 1;
+    }
+
+    @action changeAutoScrollSpeed(by: number): void {
+        this.autoScrollSpeed = clampAutoScrollSpeed(this.autoScrollSpeed + by);
+        void this.settingsManager.set('autoScrollSpeed', this.autoScrollSpeed);
     }
 
     private async generate(): Promise<void> {

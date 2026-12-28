@@ -20,14 +20,15 @@ import { ViewModelPresenter } from 'mvvm-lib-local';
 import { isTextContent, type Paragraph, type Run as TextRun } from '@praypal/contracts';
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { t } from '../../../i18n';
+import { t, tf } from '../../../i18n';
 import { AppText, PrayerText } from '../../common/AppText';
 import { CollapsiblePanel } from '../../common/CollapsiblePanel';
 import { Notice } from '../../common/Notice';
 import { PageLayout } from '../../common/PageLayout';
 import { useBackHandler } from '../../common/useBackHandler';
-import { CompassIcon, JumpListIcon } from '../../icons';
+import { CompassIcon, JumpListIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon } from '../../icons';
 import type { CompassViewModel } from '../prayer-direction/CompassViewModel';
+import { useAutoScroll } from './auto-scroll';
 import { findActiveHeading, toReaderRows, type ReaderRow } from './reader-rows';
 import { sectionAnchorId, type JumpTarget, type ReaderItem, type TextReaderViewModel } from './TextReaderViewModel';
 
@@ -174,6 +175,15 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
         }
     }, [rows, scrollToAnchor]);
 
+    useAutoScroll({
+        scrollElement,
+        textElement: listRef,
+        // It waits while something covers the text.
+        isRunning: vm.isAutoScrolling && !isJumpListOpen && !isPrayerDirectionOpen,
+        speed: vm.autoScrollSpeed,
+        onEnd: () => vm.setAutoScrolling(false),
+    });
+
     const jumpTo = (anchorId: string) => {
         setJumpListOpen(false);
         // After the drawer has closed and given the focus back.
@@ -186,6 +196,15 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
             scrollRef={setScrollElement}
             actions={
                 <>
+                    {rows.length > 0 && (
+                        <IconButton
+                            variant="appBar"
+                            aria-label={t(vm.isAutoScrolling ? 'StopAutoScroll' : 'StartAutoScroll')}
+                            onClick={() => vm.setAutoScrolling(!vm.isAutoScrolling)}
+                        >
+                            {vm.isAutoScrolling ? <PauseIcon /> : <PlayIcon />}
+                        </IconButton>
+                    )}
                     {vm.hasPrayerDirection && (
                         <IconButton variant="appBar" aria-label={t('PrayingDirectionTitle')} onClick={() => setPrayerDirectionOpen(true)}>
                             <CompassIcon />
@@ -255,13 +274,19 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
                     })}
                 </Box>
 
-                {/* In Shacharit, near the end of the time for Shma: pinned to the bottom while the text scrolls (issue #63). */}
-                {vm.shmaReminder.notice && (
-                    <Box position="sticky" bottom="4" pt="4" zIndex="2">
-                        <Notice status="warning" onDismiss={() => vm.shmaReminder.dismiss()}>
-                            {vm.shmaReminder.notice}
-                        </Notice>
-                    </Box>
+                {/* Pinned to the bottom while the text scrolls. */}
+                {(vm.isAutoScrolling || vm.shmaReminder.notice) && (
+                    <Stack position="sticky" bottom="calc(1rem + env(safe-area-inset-bottom))" pt="4" gap="3" zIndex="2" pointerEvents="none">
+                        {vm.isAutoScrolling && <AutoScrollControls vm={vm} />}
+                        {/* In Shacharit, near the end of the time for Shma (issue #63). */}
+                        {vm.shmaReminder.notice && (
+                            <Box pointerEvents="auto">
+                                <Notice status="warning" onDismiss={() => vm.shmaReminder.dismiss()}>
+                                    {vm.shmaReminder.notice}
+                                </Notice>
+                            </Box>
+                        )}
+                    </Stack>
                 )}
             </ReaderRoot>
 
@@ -278,6 +303,43 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
         </PageLayout>
     );
 });
+
+/** The speed of the auto scrolling (issue #62), over the text. */
+const AutoScrollControls = observer(({ vm }: { vm: TextReaderViewModel }) => (
+    <Flex
+        alignSelf="center"
+        align="center"
+        gap="1"
+        p="1"
+        rounded="full"
+        borderWidth="1px"
+        bg="bg.panel"
+        shadow="md"
+        pointerEvents="auto"
+    >
+        <IconButton
+            variant="ghost"
+            rounded="full"
+            aria-label={t('ScrollSlower')}
+            disabled={!vm.canScrollSlower}
+            onClick={() => vm.changeAutoScrollSpeed(-1)}
+        >
+            <MinusIcon />
+        </IconButton>
+        <Box minW="5.5rem" textAlign="center" fontSize="md" aria-live="polite">
+            {tf('AutoScrollSpeed', vm.autoScrollSpeed)}
+        </Box>
+        <IconButton
+            variant="ghost"
+            rounded="full"
+            aria-label={t('ScrollFaster')}
+            disabled={!vm.canScrollFaster}
+            onClick={() => vm.changeAutoScrollSpeed(1)}
+        >
+            <PlusIcon />
+        </IconButton>
+    </Flex>
+));
 
 interface RowViewProps {
     row: ReaderRow;

@@ -10,6 +10,8 @@ export interface AppSettings {
     /** The accent color's name in `ACCENT_PALETTES` (issue #10). */
     accent: string;
     useLargeFont: boolean;
+    /** How fast a text scrolls by itself, from 1 to `MAX_AUTO_SCROLL_SPEED` (issue #62). */
+    autoScrollSpeed: number;
     showVeanenu: boolean;
     timeCalcMethod: TimeCalcMethod;
 }
@@ -24,6 +26,7 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
     theme: Theme.FromOS,
     accent: 'blue',
     useLargeFont: false,
+    autoScrollSpeed: 5,
     showVeanenu: false,
     timeCalcMethod: TimeCalcMethod.Gra,
 };
@@ -37,6 +40,7 @@ export const SETTING_KEYS: Readonly<Record<SettingName, string>> = {
     theme: 'Theme',
     accent: 'AccentColor',
     useLargeFont: 'UseLargeFont',
+    autoScrollSpeed: 'AutoScrollSpeed',
     showVeanenu: 'ShowVeanenu',
     timeCalcMethod: 'TimeCalcMethod',
 };

@@ -20,7 +20,11 @@ import {
     LuMail,
     LuMapPin,
     LuMessageSquare,
+    LuMinus,
     LuNavigation,
+    LuPause,
+    LuPlay,
+    LuPlus,
     LuRefreshCw,
     LuSettings,
     LuTriangleAlert,
@@ -55,8 +59,12 @@ export const InfoOutlineIcon = fromLucide(LuInfo, 'InfoOutlineIcon');
 export const JumpListIcon = fromLucide(LuList, 'JumpListIcon');
 export const LocationIcon = fromLucide(LuMapPin, 'LocationIcon');
 export const MailIcon = fromLucide(LuMail, 'MailIcon');
+export const MinusIcon = fromLucide(LuMinus, 'MinusIcon');
 export const MoreIcon = fromLucide(LuEllipsisVertical, 'MoreIcon');
 export const FeedbackIcon = fromLucide(LuMessageSquare, 'FeedbackIcon');
+export const PauseIcon = fromLucide(LuPause, 'PauseIcon');
+export const PlayIcon = fromLucide(LuPlay, 'PlayIcon');
+export const PlusIcon = fromLucide(LuPlus, 'PlusIcon');
 export const PrayersIcon =fromLucide(LuBookOpen, 'PrayersIcon');
 export const RefreshIcon = fromLucide(LuRefreshCw, 'RefreshIcon');
 export const SettingsIcon = fromLucide(LuSettings, 'SettingsIcon');
