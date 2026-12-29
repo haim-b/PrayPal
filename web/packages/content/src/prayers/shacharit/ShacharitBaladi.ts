@@ -222,7 +222,7 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
             psalms.push(30);
         } else if (dayInfo.yomTov === JewishCalendar.FAST_OF_ESTHER) {
             psalms.push(22);
-        } else if (dayInfo.teanit || dayInfo.yomTov === JewishCalendar.PURIM) {
+        } else if (dayInfo.teanit || dayInfo.hasPurimReading) {
             psalms.push(83);
         }
 

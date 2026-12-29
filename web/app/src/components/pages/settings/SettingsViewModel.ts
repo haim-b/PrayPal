@@ -13,6 +13,7 @@ import {
     NIGHTFALL_OFFSETS,
     Nusach,
     PermissionsService,
+    PurimDays,
     SHABBAT_END_OFFSETS,
     TelemetryService,
     Theme,
@@ -66,6 +67,7 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
     @observable isActive = false;
     @observable nusach: Nusach;
     @observable gender: Gender;
+    @observable purimDays: PurimDays;
     @observable timeCalcMethod: TimeCalcMethod;
     @observable candleLightingMinutes: number;
     @observable shabbatEnd: ZmanOffset;
@@ -90,6 +92,11 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
         { value: Gender.Both, title: t('GenderBoth') },
         { value: Gender.Male, title: t('GenderMale') },
         { value: Gender.Female, title: t('GenderFemale') },
+    ];
+    readonly purimDaysOptions: readonly SettingOption<PurimDays>[] = [
+        { value: PurimDays.Fourteenth, title: t('PurimDaysFourteenth') },
+        { value: PurimDays.Fifteenth, title: t('PurimDaysFifteenth') },
+        { value: PurimDays.Both, title: t('PurimDaysBoth') },
     ];
     readonly timeCalcMethodOptions: readonly SettingOption<TimeCalcMethod>[] = [
         { value: TimeCalcMethod.Gra, title: t('Gra') },
@@ -138,6 +145,7 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
         super(interactionManager, logger);
         this.nusach = settingsManager.get('nusach');
         this.gender = settingsManager.get('gender');
+        this.purimDays = settingsManager.get('purimDays');
         this.timeCalcMethod = settingsManager.get('timeCalcMethod');
         this.candleLightingMinutes = settingsManager.get('candleLightingMinutes');
         this.shabbatEnd = settingsManager.get('shabbatEnd');
@@ -189,6 +197,11 @@ export class SettingsViewModel extends PaneViewModelBase implements ActiveAware 
     @action.bound setGender(value: Gender): void {
         this.gender = value;
         this.save('gender', value);
+    }
+
+    @action.bound setPurimDays(value: PurimDays): void {
+        this.purimDays = value;
+        this.save('purimDays', value);
     }
 
     @action.bound setTimeCalcMethod(value: TimeCalcMethod): void {

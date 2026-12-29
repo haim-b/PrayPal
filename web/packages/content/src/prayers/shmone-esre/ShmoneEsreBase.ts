@@ -209,7 +209,7 @@ export abstract class ShmoneEsreBase extends ParagraphsPrayerBase {
     protected addAlHanissim(): void {
         if (this.dayInfo.yomTov === JewishCalendar.CHANUKAH) {
             this.addText(this.T.AlHanissimHannukah, this.A.AlHanissimHannukahTitle);
-        } else if (this.dayInfo.yomTov === JewishCalendar.PURIM) {
+        } else if (this.dayInfo.isPurim) {
             this.addText(this.T.AlHanissimPurim, this.A.AlHanissimPurimTitle);
         }
     }

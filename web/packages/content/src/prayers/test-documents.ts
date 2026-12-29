@@ -1,6 +1,6 @@
 /** Test helpers: generates a document the way the app does, with the bundled texts. */
 import { DummyLogger } from 'logger-interface';
-import { Gender, isTextContent, NotificationException, Nusach, type ParagraphPart, type TextDocument } from '@praypal/contracts';
+import { Gender, isTextContent, NotificationException, Nusach, type PurimDays, type ParagraphPart, type TextDocument } from '@praypal/contracts';
 import { createJewishCalendar } from '../day/calendar';
 import { DayJewishInfo } from '../day/DayJewishInfo';
 import Deuteronomy from '../texts/Deuteronomy.json';
@@ -55,6 +55,7 @@ export interface GenerateOptions {
     readonly parameter?: string;
     readonly gender?: Gender;
     readonly isInMourningHouse?: boolean;
+    readonly purimDays?: PurimDays;
 }
 
 /** Generates the document itself (see `generatePlain`). */
@@ -62,7 +63,7 @@ export async function generateDocument(
     textName: string,
     nusach: Nusach,
     now: Date,
-    { inIsrael = true, parameter, gender = Gender.Both, isInMourningHouse = false }: GenerateOptions = {},
+    { inIsrael = true, parameter, gender = Gender.Both, isInMourningHouse = false, purimDays }: GenerateOptions = {},
 ): Promise<TextDocument> {
     const ctx = new ContentContext(
         {
@@ -80,6 +81,7 @@ export async function generateDocument(
             nusach,
             gender,
             isInMourningHouse,
+            purimDays,
             isInIsrael: inIsrael,
             showVeanenu: false,
             now,

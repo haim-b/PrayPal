@@ -134,6 +134,7 @@ export class PrayersManagerImpl implements PrayersManager {
             nusach: this.settingsManager.get('nusach'),
             gender: this.settingsManager.get('gender'),
             isInMourningHouse: this.settingsManager.get('isInMourningHouse'),
+            purimDays: this.settingsManager.get('purimDays'),
             isInIsrael: this.settingsManager.get('isInIsrael'),
             showVeanenu: this.settingsManager.get('showVeanenu'),
             now,

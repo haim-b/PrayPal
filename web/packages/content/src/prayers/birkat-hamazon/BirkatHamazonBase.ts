@@ -31,7 +31,7 @@ export abstract class BirkatHamazonBase extends ParagraphsPrayerBase {
 
         if (dayInfo.yomTov === JewishCalendar.CHANUKAH) {
             this.addText(T.AlHanissimHannukah, A.AlHanissimHannukahTitle);
-        } else if (dayInfo.yomTov === JewishCalendar.PURIM) {
+        } else if (dayInfo.isPurim) {
             this.addText(T.AlHanissimPurim, A.AlHanissimPurimTitle);
         }
 

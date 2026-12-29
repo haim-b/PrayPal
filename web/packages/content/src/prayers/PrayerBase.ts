@@ -9,7 +9,7 @@
  *   addSpan(title, ...texts)                SpansPrayerBase.Add(string title, params string[] texts)
  *   addSpanParagraphs(title, paragraphs)    SpansPrayerBase.Add(string title, params ParagraphModel[] / IEnumerable<ParagraphModel>)
  */
-import { Nusach, type TextDocument } from '@praypal/contracts';
+import { Nusach, PurimDays, type TextDocument } from '@praypal/contracts';
 import type { DayJewishInfo } from '../day/DayJewishInfo';
 import { ContentContext } from './context';
 import { ParagraphModel, sectionedSpan, SpanModel } from './models';
@@ -38,7 +38,7 @@ export abstract class PrayerBase<T extends SpanModel | ParagraphModel> {
 
     async create(dayInfo: DayJewishInfo): Promise<void> {
         this.validateDayInfo(dayInfo);
-        this.dayInfoValue = dayInfo;
+        this.dayInfoValue = dayInfo.withPurimDays(this.ctx.env.purimDays ?? PurimDays.Fourteenth);
         this.items.length = 0;
         await this.createOverride();
     }

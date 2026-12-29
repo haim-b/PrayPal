@@ -24,6 +24,15 @@ export enum PrayingMode {
     Alone = 2,
 }
 
+/** The days of Adar the user's town celebrates Purim on (issue #71). */
+export enum PurimDays {
+    Fourteenth = 0,
+    /** A town walled in Yehoshua's days, such as Jerusalem. */
+    Fifteenth = 1,
+    /** A town that may have been walled. */
+    Both = 2,
+}
+
 export enum Theme {
     FromOS = 0,
     Light = 1,

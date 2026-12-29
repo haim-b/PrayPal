@@ -136,7 +136,10 @@ export class Parashot {
     }
 
     /** Lazy like the C# iterators: a reader whose verses fail ends the sequence there. */
-    getParashaReadingForShacharit(jc: JewishCalendar): Iterable<ParagraphModel> {
+    getParashaReadingForShacharit(
+        jc: JewishCalendar,
+        isPurim = legacyYomTovIndex(jc) === JewishCalendar.PURIM,
+    ): Iterable<ParagraphModel> {
         if (jc.isRoshChodesh()) {
             return jc.isChanukah() ? this.getRoshChodeshHanukkah(jc) : this.getRoshChodesh();
         }
@@ -151,7 +154,7 @@ export class Parashot {
             return this.getCholHaMoedSukkot(jc);
         }
 
-        if (yomTovIndex === JewishCalendar.PURIM) {
+        if (isPurim) {
             return this.getPurim();
         }
 

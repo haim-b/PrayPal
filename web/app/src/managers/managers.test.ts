@@ -6,6 +6,7 @@ import { subscribe } from 'mvvm-lib-local';
 import {
     Gender,
     Nusach,
+    PurimDays,
     type GeoFix,
     type Geoposition,
     type LocationService,
@@ -100,6 +101,14 @@ describe('SettingsManagerImpl', () => {
 
         await manager.set('gender', Gender.Female);
         expect((await createSettings(Object.fromEntries(storage.values))).manager.get('gender')).toBe(Gender.Female);
+    });
+
+    it('has Purim on the 14th until the user picks otherwise (issue #71)', async () => {
+        const { manager, storage } = await createSettings();
+        expect(manager.get('purimDays')).toBe(PurimDays.Fourteenth);
+
+        await manager.set('purimDays', PurimDays.Fifteenth);
+        expect((await createSettings(Object.fromEntries(storage.values))).manager.get('purimDays')).toBe(PurimDays.Fifteenth);
     });
 
     it('saves a change and announces it once', async () => {

@@ -1,5 +1,5 @@
 import { JewishCalendar } from 'kosher-zmanim';
-import { Nusach } from '@praypal/contracts';
+import { Nusach, PurimDays } from '@praypal/contracts';
 import { civilDayOfWeek, cloneCalendar, forwardOneDay, legacyYomTovIndex } from './calendar';
 import { isAseretYameyTshuva, isIbburTime, isTachanunDayBase, isVetenBracha, isMoridHatal, showAttaChonantanu } from './day-rules';
 
@@ -7,7 +7,39 @@ import { isAseretYameyTshuva, isIbburTime, isTachanunDayBase, isVetenBracha, isM
 export class DayJewishInfo {
     private tachanunDay: boolean | undefined;
 
-    constructor(readonly jewishCalendar: JewishCalendar) {}
+    constructor(
+        readonly jewishCalendar: JewishCalendar,
+        readonly purimDays = PurimDays.Fourteenth,
+    ) {}
+
+    /** The same day in a town that celebrates Purim on the given days. */
+    withPurimDays(purimDays: PurimDays): DayJewishInfo {
+        return purimDays === this.purimDays ? this : new DayJewishInfo(this.jewishCalendar, purimDays);
+    }
+
+    /** Whether Purim is celebrated today where the user is (issue #71), so Al HaNissim is said. */
+    get isPurim(): boolean {
+        const yomTov = this.yomTov;
+        return (
+            (yomTov === JewishCalendar.PURIM && this.purimDays !== PurimDays.Fifteenth) ||
+            (yomTov === JewishCalendar.SHUSHAN_PURIM && this.purimDays !== PurimDays.Fourteenth)
+        );
+    }
+
+    /** Whether the Torah is read for Purim. Where Purim is on both days out of doubt, that's only on the 14th. */
+    get hasPurimReading(): boolean {
+        return this.isPurim && (this.purimDays !== PurimDays.Both || this.yomTov === JewishCalendar.PURIM);
+    }
+
+    /** Sunday, the 16th of Adar, when a walled town's Purim was on Shabbat and its meal is today (Purim Meshulash). */
+    get isPurimMeshulashSunday(): boolean {
+        if (this.purimDays !== PurimDays.Fifteenth || this.dayOfWeek !== 0) {
+            return false;
+        }
+        const yesterday = cloneCalendar(this.jewishCalendar);
+        yesterday.back();
+        return legacyYomTovIndex(yesterday) === JewishCalendar.SHUSHAN_PURIM;
+    }
 
     get aseretYameyTshuva(): boolean {
         return isAseretYameyTshuva(this.jewishCalendar);
@@ -82,7 +114,7 @@ export class DayJewishInfo {
     private computeTachanunDay(nusach: Nusach, checkingForMincha: boolean): boolean {
         const jc = this.jewishCalendar;
 
-        if (!isTachanunDayBase(jc, nusach, false)) {
+        if (this.isPurimMeshulashSunday || !isTachanunDayBase(jc, nusach, false)) {
             return false;
         }
 

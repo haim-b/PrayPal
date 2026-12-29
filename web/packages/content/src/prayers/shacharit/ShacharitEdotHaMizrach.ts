@@ -360,7 +360,7 @@ export class ShacharitEdotHaMizrach extends ShacharitBase {
             dayVerse.add(P('Psalm83'));
         } else if (yomTov === JewishCalendar.CHANUKAH) {
             dayVerse.add(P('Psalm30'));
-        } else if (yomTov === JewishCalendar.FAST_OF_ESTHER || yomTov === JewishCalendar.PURIM) {
+        } else if (yomTov === JewishCalendar.FAST_OF_ESTHER || this.dayInfo.hasPurimReading) {
             dayVerse.add(P('Psalm22'));
         } else if (yomTov === JewishCalendar.SEVENTEEN_OF_TAMMUZ) {
             dayVerse.add(P('Psalm79'));

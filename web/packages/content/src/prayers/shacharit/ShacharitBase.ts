@@ -593,7 +593,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
             !dayInfo.teanit &&
             !jc.isRoshChodesh() &&
             yomTov() !== JewishCalendar.CHANUKAH &&
-            yomTov() !== JewishCalendar.PURIM &&
+            !dayInfo.hasPurimReading &&
             yomTov() !== JewishCalendar.CHOL_HAMOED_SUCCOS &&
             yomTov() !== JewishCalendar.HOSHANA_RABBA &&
             yomTov() !== JewishCalendar.CHOL_HAMOED_PESACH
@@ -650,6 +650,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
                     yomTov() !== JewishCalendar.CHOL_HAMOED_PESACH &&
                     yomTov() !== JewishCalendar.CHANUKAH &&
                     yomTov() !== JewishCalendar.PURIM &&
+                    yomTov() !== JewishCalendar.SHUSHAN_PURIM &&
                     yomTov() !== JewishCalendar.YOM_HAATZMAUT &&
                     yomTov() !== JewishCalendar.YOM_YERUSHALAYIM &&
                     yomTov() !== JewishCalendar.TISHA_BEAV &&
@@ -686,7 +687,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
 
     protected addTorahReadingText(span: SpanModel): void {
         try {
-            const ps = new Parashot(this.ctx).getParashaReadingForShacharit(this.dayInfo.jewishCalendar);
+            const ps = new Parashot(this.ctx).getParashaReadingForShacharit(this.dayInfo.jewishCalendar, this.dayInfo.hasPurimReading);
 
             this.addTorahVerses(span, ps);
         } catch (ex) {
@@ -709,7 +710,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
     }
 
     protected shouldSayLamnatzeach(): boolean {
-        if (this.isInMourningHouse || this.dayInfo.jewishCalendar.isRoshChodesh()) {
+        if (this.isInMourningHouse || this.dayInfo.isPurimMeshulashSunday || this.dayInfo.jewishCalendar.isRoshChodesh()) {
             return false;
         }
 

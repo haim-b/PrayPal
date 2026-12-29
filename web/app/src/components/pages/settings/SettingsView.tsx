@@ -35,6 +35,12 @@ export const SettingsView = observer(({ viewModel: vm }: PropsWithViewModel<Sett
                 <SettingsGroup title={t('PrayerSettingsTitle')}>
                     <SelectSetting label={t('NusachSettingLabel')} value={vm.nusach} options={vm.nusachOptions} onChange={vm.setNusach} />
                     <SelectSetting label={t('GenderSettingLabel')} value={vm.gender} options={vm.genderOptions} onChange={vm.setGender} />
+                    <SelectSetting
+                        label={t('PurimDaysSettingLabel')}
+                        value={vm.purimDays}
+                        options={vm.purimDaysOptions}
+                        onChange={vm.setPurimDays}
+                    />
                     {vm.showVeanenuSetting && (
                         <SwitchSetting label={t('ShowVeanenu')} checked={vm.showVeanenu} onChange={vm.setShowVeanenu} />
                     )}

@@ -5,7 +5,7 @@
  * location/permission/time services some documents were constructed with.
  */
 import type { Logger } from 'logger-interface';
-import { Gender, Nusach } from '@praypal/contracts';
+import { Gender, Nusach, type PurimDays } from '@praypal/contracts';
 import AppResourcesJson from '../texts/AppResources.json';
 import CommonResourcesJson from '../texts/CommonResources.json';
 import { genderTexts } from './gender-text';
@@ -55,6 +55,8 @@ export interface PrayerEnvironment {
     readonly gender?: Gender;
     /** The prayer is in a mourner's house (issue #70), so there is no Tachanun. */
     readonly isInMourningHouse?: boolean;
+    /** When Purim is celebrated (issue #71); on the 14th of Adar when it isn't given. */
+    readonly purimDays?: PurimDays;
     /** `Settings.IsInIsrael`. */
     readonly isInIsrael: boolean;
     /** `Settings.ShowVeanenu`. The Amida turns it off once the rain season is over, so it is writable. */
