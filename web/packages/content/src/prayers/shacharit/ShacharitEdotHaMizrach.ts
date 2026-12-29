@@ -194,11 +194,12 @@ export class ShacharitEdotHaMizrach extends ShacharitBase {
         // למנצח, ובא לציון
         const kdushaDesidra = new SpanModel(A.KdushaDesidraTitle);
 
-        if (dayInfo.isTachanunDay(this.getNusach())) {
+        if (this.saysTachanun()) {
             kdushaDesidra.add(P('Psalm20'));
         }
 
-        if (dayInfo.yomTov !== JewishCalendar.TISHA_BEAV) {
+        // In a mourner's house it starts from ואתה קדוש, as the text instructs.
+        if (dayInfo.yomTov !== JewishCalendar.TISHA_BEAV && !this.isInMourningHouse) {
             kdushaDesidra.add(T.UvaLetzion);
         }
 
@@ -221,7 +222,7 @@ export class ShacharitEdotHaMizrach extends ShacharitBase {
         }
 
         if (torahReadingAdded) {
-            lastSpan = this.addTorahReadingEnding();
+            lastSpan = this.endTorahReading();
 
             if (hasMussaf) {
                 lastSpan.add(H.getHalfKadish(dayInfo));
@@ -238,7 +239,7 @@ export class ShacharitEdotHaMizrach extends ShacharitBase {
         if (!hasMussaf) {
             const verseOfDay = new SpanModel(A.DayVerseTitle);
 
-            if (dayInfo.isTachanunDay(this.getNusach())) {
+            if (this.saysTachanun()) {
                 verseOfDay.add(E.PreVerseOfDay1);
             }
 
@@ -281,7 +282,8 @@ export class ShacharitEdotHaMizrach extends ShacharitBase {
             showTachanun = true;
         }
 
-        showTachanun = dayInfo.isTachanunDay(this.getNusach()) || showTachanun;
+        // In a mourner's house Avinu Malkenu stays, without the Tachanun after it.
+        showTachanun = this.saysTachanun() || (showTachanun && !this.isInMourningHouse);
 
         if (showTachanun) {
             const tachanun = new SpanModel(this.A.TachanunTitle);
@@ -368,6 +370,7 @@ export class ShacharitEdotHaMizrach extends ShacharitBase {
 
         const mourning = new ParagraphModel(this.A.InMourningHouseTitle, P('Psalm49'));
         mourning.isCollapsible = true;
+        mourning.isExpanded = this.isInMourningHouse;
         dayVerse.add(mourning);
 
         dayVerse.addRange(this.H.getKadishYatom(this.dayInfo, true));

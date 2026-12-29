@@ -83,7 +83,7 @@ export class ShacharitSfard extends ShacharitBase {
     protected addTextAfterTorahReading(span: SpanModel): void {
         span.add(new ParagraphModel(this.A.HagbahaVeglilahTitle, this.T.VezotHatorah));
 
-        if (this.dayInfo.isTachanunDay(this.getNusach())) {
+        if (this.saysTachanun()) {
             span.add(this.T.YehiRatzonAfterTorah);
         }
     }
@@ -114,6 +114,7 @@ export class ShacharitSfard extends ShacharitBase {
 
         const mourning = new ParagraphModel(this.A.InMourningHouseTitle, dayInfo.isTachanunDay(Nusach.Sfard) ? this.P('Psalm49') : this.P('Psalm16'));
         mourning.isCollapsible = true;
+        mourning.isExpanded = this.isInMourningHouse;
         dayVerse.add(mourning);
     }
 }

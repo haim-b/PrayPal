@@ -1,6 +1,6 @@
 /** Test helpers: generates a document the way the app does, with the bundled texts. */
 import { DummyLogger } from 'logger-interface';
-import { Gender, isTextContent, NotificationException, Nusach } from '@praypal/contracts';
+import { Gender, isTextContent, NotificationException, Nusach, type ParagraphPart, type TextDocument } from '@praypal/contracts';
 import { createJewishCalendar } from '../day/calendar';
 import { DayJewishInfo } from '../day/DayJewishInfo';
 import Deuteronomy from '../texts/Deuteronomy.json';
@@ -30,7 +30,9 @@ export interface PlainParagraph {
     /** Without niqqud. */
     readonly text: string;
     readonly isCollapsible?: boolean;
+    readonly isExpanded?: boolean;
     readonly isSilentOnly?: boolean;
+    readonly part?: ParagraphPart;
 }
 
 /**
@@ -45,6 +47,23 @@ export async function generatePlain(
     parameter?: string,
     gender = Gender.Both,
 ): Promise<PlainParagraph[]> {
+    return toPlain(await generateDocument(textName, nusach, now, { inIsrael, parameter, gender }));
+}
+
+export interface GenerateOptions {
+    readonly inIsrael?: boolean;
+    readonly parameter?: string;
+    readonly gender?: Gender;
+    readonly isInMourningHouse?: boolean;
+}
+
+/** Generates the document itself (see `generatePlain`). */
+export async function generateDocument(
+    textName: string,
+    nusach: Nusach,
+    now: Date,
+    { inIsrael = true, parameter, gender = Gender.Both, isInMourningHouse = false }: GenerateOptions = {},
+): Promise<TextDocument> {
     const ctx = new ContentContext(
         {
             PrayersSfard,
@@ -60,6 +79,7 @@ export async function generatePlain(
         {
             nusach,
             gender,
+            isInMourningHouse,
             isInIsrael: inIsrael,
             showVeanenu: false,
             now,
@@ -84,13 +104,19 @@ export async function generatePlain(
         }
     }
 
-    return document.toTextDocument().sections.flatMap((section) =>
+    return document.toTextDocument();
+}
+
+export function toPlain(document: TextDocument): PlainParagraph[] {
+    return document.sections.flatMap((section) =>
         section.paragraphs.map((p) => ({
             section: section.title ?? '',
             title: p.title ?? '',
             text: plain(isTextContent(p.content) ? p.content.map((run) => run.text).join('') : ''),
             isCollapsible: p.isCollapsible,
+            isExpanded: p.isExpanded,
             isSilentOnly: p.isSilentOnly,
+            part: p.part,
         })),
     );
 }

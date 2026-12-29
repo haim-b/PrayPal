@@ -89,6 +89,12 @@ export function createParagraphForStringFormatArgs(format: string, ...args: (Run
     return createParagraphForStringFormatRuns(format, null, false, ...args);
 }
 
+/** Marks a Kadish's paragraphs, for the praying modes (issue #70). */
+function asKadish(paragraphs: ParagraphModel[]): ParagraphModel[] {
+    paragraphs.forEach((p) => (p.part = 'kadish'));
+    return paragraphs;
+}
+
 export class PrayersHelper {
     constructor(private readonly ctx: ContentContext) {}
 
@@ -191,11 +197,12 @@ export class PrayersHelper {
             isCollapsible,
         )!;
         p.isExpanded = isExpanded;
+        p.part = 'kadish';
         return p;
     }
 
     getFullKadish(dayInfo: DayJewishInfo): ParagraphModel[] {
-        return [
+        return asKadish([
             createParagraphForStringFormat(
                 this.T.KadishShalem,
                 dayInfo.aseretYameyTshuva ? this.T.KadishLeelaAYT : this.T.KadishLeelaRegular,
@@ -205,11 +212,11 @@ export class PrayersHelper {
                 false,
             )!,
             this.getOseShalom(dayInfo),
-        ];
+        ]);
     }
 
     getKadishYatom(dayInfo: DayJewishInfo, includeTitle = true): ParagraphModel[] {
-        return [
+        return asKadish([
             createParagraphForStringFormat(
                 this.T.KadishYatom,
                 dayInfo.aseretYameyTshuva ? this.T.KadishLeelaAYT : this.T.KadishLeelaRegular,
@@ -219,16 +226,16 @@ export class PrayersHelper {
                 false,
             )!,
             this.getOseShalom(dayInfo),
-        ];
+        ]);
     }
 
     getKadishDerabanan(dayInfo: DayJewishInfo, includeTitle = true): ParagraphModel[] {
         if (this.ctx.env.nusach === Nusach.Baladi) {
             // Baladi's own (דעתיד לחדתא), which has its ending in it and doesn't change in Aseret Yemei Teshuva.
-            return [new ParagraphModel(includeTitle ? this.A.KadishDerabananTitle : null, this.ctx.baladi.KadishDeAtid)];
+            return asKadish([new ParagraphModel(includeTitle ? this.A.KadishDerabananTitle : null, this.ctx.baladi.KadishDeAtid)]);
         }
 
-        return [
+        return asKadish([
             createParagraphForStringFormat(
                 this.T.KadishDerabanan,
                 dayInfo.aseretYameyTshuva ? this.T.KadishLeelaAYT : this.T.KadishLeelaRegular,
@@ -238,7 +245,7 @@ export class PrayersHelper {
                 false,
             )!,
             this.getOseShalom(dayInfo),
-        ];
+        ]);
     }
 
     getNefilatApayim(nusach: Nusach): string {

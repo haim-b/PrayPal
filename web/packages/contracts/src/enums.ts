@@ -14,6 +14,16 @@ export enum Gender {
     Female = 2,
 }
 
+/** How the user prays (issue #70). */
+export enum PrayingMode {
+    /** In a minyan. */
+    Regular = 0,
+    /** Leading the prayer. */
+    Chazan = 1,
+    /** Without a minyan. */
+    Alone = 2,
+}
+
 export enum Theme {
     FromOS = 0,
     Light = 1,

@@ -29,7 +29,7 @@ export class ShmoneEsreEdotHamizrach extends ShmoneEsreBase {
 
     protected addPart3Musaf(): void {
         // TODO (from C#): In Hoshaana Raba put Kdushat Keter of Shabbat.
-        this.addText(this.T.KdushatKeter, this.A.KdushaTitle, true);
+        this.addPart('repetition', () => this.addText(this.T.KdushatKeter, this.A.KdushaTitle, true));
 
         this.addStringFormat(this.T.SE03, this.T.SE03Hael);
     }

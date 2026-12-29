@@ -21,6 +21,17 @@ export function isTextContent(content: ParagraphContent): content is readonly Ru
     return Array.isArray(content);
 }
 
+/**
+ * What a paragraph is, where the praying modes treat it differently (issue #70):
+ * - `kadish`: a Kadish, or its ending in a paragraph of its own;
+ * - `minyan`: said only in a minyan (Barchu, and what comes around the Torah reading);
+ * - `torahReading`: the verses read from the Torah and the Haftarah;
+ * - `repetition`: said only in the chazan's repetition, and `congregation`: said by the congregation during it;
+ * - `midot`: the 13 Midot;
+ * - `mournerHallel`: a Hallel that many don't say in a mourner's house.
+ */
+export type ParagraphPart = 'kadish' | 'minyan' | 'torahReading' | 'repetition' | 'congregation' | 'midot' | 'mournerHallel';
+
 /** A paragraph. From `ParagraphModel` (and `SpecialControlModel`, whose content is its kind). */
 export interface Paragraph {
     readonly title?: string;
@@ -37,6 +48,9 @@ export interface Paragraph {
      * at least at its end; one that isn't (Arvit) has none.
      */
     readonly isSilentOnly?: boolean;
+    readonly part?: ParagraphPart;
+    /** What someone praying alone says in place of a `minyan` paragraph, which is otherwise left out. */
+    readonly aloneContent?: readonly Run[];
 }
 
 /** A titled group of paragraphs (a jump-list entry). From `SpanModel`; documents without groups have one untitled section. */

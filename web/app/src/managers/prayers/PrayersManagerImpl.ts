@@ -133,6 +133,7 @@ export class PrayersManagerImpl implements PrayersManager {
         const env: PrayerEnvironment = {
             nusach: this.settingsManager.get('nusach'),
             gender: this.settingsManager.get('gender'),
+            isInMourningHouse: this.settingsManager.get('isInMourningHouse'),
             isInIsrael: this.settingsManager.get('isInIsrael'),
             showVeanenu: this.settingsManager.get('showVeanenu'),
             now,

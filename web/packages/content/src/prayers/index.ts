@@ -5,6 +5,7 @@ export * from './context';
 export * from './PrayersHelper';
 export * from './PrayerBase';
 export * from './to-text-document';
+export * from './praying-mode';
 export * from './parashot';
 export * from './shmone-esre';
 export * from './shacharit';

@@ -1,4 +1,4 @@
-import { DEFAULT_ZMANIM_OPTIONS, Gender, Nusach, Theme, TimeCalcMethod, type ZmanOffset } from '@praypal/contracts';
+import { DEFAULT_ZMANIM_OPTIONS, Gender, Nusach, PrayingMode, Theme, TimeCalcMethod, type ZmanOffset } from '@praypal/contracts';
 
 /** The user's settings (from the static `Settings` class in C#). */
 export interface AppSettings {
@@ -6,6 +6,9 @@ export interface AppSettings {
     nusach: Nusach;
     /** Whose wording the prayers have (issue #67). */
     gender: Gender;
+    /** How the user prayed last, for the next prayer too (issue #70). */
+    prayingMode: PrayingMode;
+    isInMourningHouse: boolean;
     isInIsrael: boolean;
     useLocation: boolean;
     theme: Theme;
@@ -33,6 +36,8 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
     language: 'he',
     nusach: Nusach.Sfard,
     gender: Gender.Both,
+    prayingMode: PrayingMode.Regular,
+    isInMourningHouse: false,
     isInIsrael: true,
     useLocation: false,
     theme: Theme.FromOS,
@@ -51,6 +56,8 @@ export const SETTING_KEYS: Readonly<Record<SettingName, string>> = {
     language: 'Language',
     nusach: 'Nusach',
     gender: 'Gender',
+    prayingMode: 'PrayingMode',
+    isInMourningHouse: 'IsInMourningHouse',
     isInIsrael: 'IsInIsrael',
     useLocation: 'UseLocation',
     theme: 'Theme',
@@ -78,4 +85,5 @@ export const TIME_AFFECTING_SETTINGS: ReadonlySet<SettingName> = new Set<Setting
     'isInIsrael',
     'nusach',
     'gender',
+    'isInMourningHouse',
 ]);

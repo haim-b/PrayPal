@@ -1,5 +1,5 @@
 import { JewishCalendar } from 'kosher-zmanim';
-import { Prayer } from '@praypal/contracts';
+import { Prayer, type ParagraphPart } from '@praypal/contracts';
 import { csFormat } from '../cs';
 import type { ContentContext } from '../context';
 import { ParagraphModel, RunModel } from '../models';
@@ -71,6 +71,13 @@ export abstract class ShmoneEsreBase extends ParagraphsPrayerBase {
         }
     }
 
+    /** Adds what only the chazan's repetition has, marked for the praying modes (issue #70). */
+    protected addPart(part: ParagraphPart, add: () => void): void {
+        const start = this.items.length;
+        add();
+        this.items.slice(start).forEach((p) => (p.part = part));
+    }
+
     protected addOpening(): void {
         this.addText(this.T.SfatayTiftach);
     }
@@ -115,7 +122,7 @@ export abstract class ShmoneEsreBase extends ParagraphsPrayerBase {
 
     protected addPart3(): void {
         if (this.prayer !== Prayer.Arvit) {
-            this.addText(this.T.Kdusha, this.A.KdushaTitle, true);
+            this.addPart('repetition', () => this.addText(this.T.Kdusha, this.A.KdushaTitle, true));
         }
 
         this.addStringFormat(
@@ -136,7 +143,7 @@ export abstract class ShmoneEsreBase extends ParagraphsPrayerBase {
         this.addText(this.T.SE07);
 
         if ((this.prayer === Prayer.Mincha || this.prayer === Prayer.Shacharit) && this.dayInfo.teanit) {
-            this.addText(csFormat(this.T.Anenu, this.T.AnenuEnding), this.A.InHazarahTitle);
+            this.addPart('repetition', () => this.addText(csFormat(this.T.Anenu, this.T.AnenuEnding), this.A.InHazarahTitle));
         }
 
         this.addText(this.T.SE08);
@@ -195,7 +202,7 @@ export abstract class ShmoneEsreBase extends ParagraphsPrayerBase {
         this.addText(this.T.Modim);
 
         if (this.prayer !== Prayer.Arvit) {
-            this.addText(this.T.ModimDeRabanan, this.A.ModimDeRabananTitle, true);
+            this.addPart('congregation', () => this.addText(this.T.ModimDeRabanan, this.A.ModimDeRabananTitle, true));
         }
     }
 
@@ -224,7 +231,7 @@ export abstract class ShmoneEsreBase extends ParagraphsPrayerBase {
         }
 
         if (shouldAdd) {
-            this.addText(this.T.BirkatCohanim, title, true);
+            this.addPart('repetition', () => this.addText(this.T.BirkatCohanim, title, true));
         }
     }
 

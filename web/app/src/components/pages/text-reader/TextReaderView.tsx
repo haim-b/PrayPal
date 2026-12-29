@@ -10,6 +10,7 @@ import {
     Portal,
     Spinner,
     Stack,
+    Switch,
     Wrap,
     type HTMLChakraProps,
     type SlotRecipeProps,
@@ -17,12 +18,13 @@ import {
 import { observer } from 'mobx-react-lite';
 import type { PropsWithViewModel } from 'mvvm-lib';
 import { ViewModelPresenter } from 'mvvm-lib-local';
-import { isTextContent, type Paragraph, type Run as TextRun } from '@praypal/contracts';
+import { isTextContent, PrayingMode, type Paragraph, type Run as TextRun } from '@praypal/contracts';
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { t, tf } from '../../../i18n';
 import { toCssTextSize } from '../../../managers/settings/text-size';
 import { AppText, PrayerText } from '../../common/AppText';
+import { Choice } from '../../common/Choice';
 import { CollapsiblePanel } from '../../common/CollapsiblePanel';
 import { Notice } from '../../common/Notice';
 import { PageLayout } from '../../common/PageLayout';
@@ -244,6 +246,8 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
                     </Flex>
                 )}
 
+                {vm.hasPrayingModes && vm.document && <PrayingModeControls vm={vm} />}
+
                 <Box ref={listRef} position="relative" style={{ height: virtualizer.getTotalSize() }}>
                     {virtualizer.getVirtualItems().map((virtualRow) => {
                         const row = rows[virtualRow.index];
@@ -315,6 +319,35 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
         </PageLayout>
     );
 });
+
+/** How the user prays (issue #70), above the text. */
+const PrayingModeControls = observer(({ vm }: { vm: TextReaderViewModel }) => (
+    <Stack gap="3" pt="4" pb="2" fontSize="md">
+        <Choice<`${PrayingMode}`>
+            label={t('PrayingModeLabel')}
+            value={`${vm.prayingMode}`}
+            options={[
+                { value: `${PrayingMode.Regular}`, label: t('PrayingModeRegular') },
+                { value: `${PrayingMode.Chazan}`, label: t('PrayingModeChazan') },
+                { value: `${PrayingMode.Alone}`, label: t('PrayingModeAlone') },
+            ]}
+            onChange={(value) => vm.setPrayingMode(Number(value))}
+        />
+        <Switch.Root
+            checked={vm.isInMourningHouse}
+            onCheckedChange={(e) => vm.setIsInMourningHouse(e.checked)}
+            display="flex"
+            justifyContent="space-between"
+            gap="4"
+        >
+            <Switch.HiddenInput />
+            <Switch.Label>{t('InMourningHouse')}</Switch.Label>
+            <Switch.Control>
+                <Switch.Thumb />
+            </Switch.Control>
+        </Switch.Root>
+    </Stack>
+));
 
 /** The speed of the auto scrolling (issue #62), over the text. */
 const AutoScrollControls = observer(({ vm }: { vm: TextReaderViewModel }) => (
@@ -389,11 +422,13 @@ const RowView = ({ row, onHeadingClick, isPanelOpen, onPanelOpenChange, onRepeti
         );
     }
 
+    // The Kdusha, Modim DeRabanan and Birkat Cohanim, closed in the silent prayer, are open in the repetition; a Kadish isn't.
+    const isOpenedByRepetition = row.isInRepetition && row.item.paragraph.part !== 'kadish';
+
     // The gaps the section's flex column used to give: room under the heading, and between paragraphs.
     return (
         <Item id={row.anchorId} pt={row.isFirstInSection ? '3' : undefined} pb="1.5em">
-            {/* The Kdusha, Modim DeRabanan and Birkat Cohanim, closed in the silent prayer, are open in the repetition. */}
-            <ParagraphView item={row.item} isPanelOpen={isPanelOpen ?? (row.isInRepetition || undefined)} onPanelOpenChange={onPanelOpenChange} />
+            <ParagraphView item={row.item} isPanelOpen={isPanelOpen ?? (isOpenedByRepetition || undefined)} onPanelOpenChange={onPanelOpenChange} />
         </Item>
     );
 };

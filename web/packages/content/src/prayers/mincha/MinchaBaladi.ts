@@ -66,6 +66,7 @@ export class MinchaBaladi extends MinchaBase {
 
         const mourning = new ParagraphModel(this.A.InMourningHouseTitle, this.P('Psalm49'));
         mourning.isCollapsible = true;
+        mourning.isExpanded = this.isInMourningHouse;
         afterMincha.add(mourning);
 
         if (this.dayInfo.yomTov === JewishCalendar.CHOL_HAMOED_PESACH) {

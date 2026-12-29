@@ -12,7 +12,17 @@ import {
     type RouteParams,
     type RouteParamsAware,
 } from 'mvvm-lib-local';
-import { BookNames, isTextContent, PrayerNames, ScreenWakeService, type Paragraph, type SpecialContentKind, type TextDocument } from '@praypal/contracts';
+import {
+    BookNames,
+    isTextContent,
+    PrayerNames,
+    PrayingMode,
+    ScreenWakeService,
+    type Paragraph,
+    type SpecialContentKind,
+    type TextDocument,
+} from '@praypal/contracts';
+import { applyPrayingMode, hasPrayingModes } from '@praypal/content';
 import { t } from '../../../i18n';
 import { PrayersManager } from '../../../managers/prayers/PrayersManager';
 import { SettingsManager } from '../../../managers/settings/SettingsManager';
@@ -70,10 +80,14 @@ export const paragraphAnchorId = (index: number) => `paragraph-${index}`;
 export class TextReaderViewModel extends PageViewModelBase implements RouteParamsAware, ActiveAware {
     @observable isActive = false;
     // Every observable field needs an initial value, even undefined: `makeObservable` skips fields that don't exist yet.
+    /** The text as it is shown, in the praying mode. */
     @observable.ref document: TextDocument | undefined = undefined;
     @observable.ref sections: readonly ReaderSection[] = [];
     /** The sections (each an Amida) shown as the chazan's repetition rather than the silent prayer (issue #61). */
     @observable.ref repetitionSections: ReadonlySet<number> = new Set();
+    /** How the user prays, in the prayers that have modes (issue #70). Both are kept for the next prayers. */
+    @observable prayingMode: PrayingMode;
+    @observable isInMourningHouse: boolean;
     @observable isLoading = false;
     /** The text scrolls by itself (issue #62), at a speed kept for the next texts. */
     @observable isAutoScrolling = false;
@@ -95,6 +109,10 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
     readonly shmaReminder = new ShmaReminder();
 
     private generated = false;
+    /** The generated text, before the praying mode is applied. */
+    private fullDocument: TextDocument | undefined;
+    /** Counts the builds, so an older one that ends late is dropped. */
+    private buildId = 0;
     private shmaTimer: ReturnType<typeof setInterval> | undefined;
 
     constructor(
@@ -111,6 +129,8 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
     ) {
         super(interactionManager, logger, routesManager);
         this.compass = compassFactory();
+        this.prayingMode = settingsManager.get('prayingMode');
+        this.isInMourningHouse = settingsManager.get('isInMourningHouse');
         this.textSize = getTextSize(settingsManager);
         this.canPinchTextSize = getTextSizeMode(settingsManager) === 'pinch';
         this.autoScrollSpeed = clampAutoScrollSpeed(settingsManager.get('autoScrollSpeed'));
@@ -204,6 +224,49 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
         this.startAtParagraph = Number.isInteger(startAt) ? startAt : undefined;
     }
 
+    get hasPrayingModes(): boolean {
+        return hasPrayingModes(this.textName);
+    }
+
+    @action.bound setPrayingMode(value: PrayingMode): void {
+        this.prayingMode = value;
+        void this.settingsManager.set('prayingMode', value);
+        this.showDocument();
+    }
+
+    /** Builds the text again, since what is said there is different. */
+    @action.bound setIsInMourningHouse(value: boolean): void {
+        this.isInMourningHouse = value;
+        void this.settingsManager.set('isInMourningHouse', value);
+        void this.rebuild();
+    }
+
+    private async rebuild(): Promise<void> {
+        const buildId = ++this.buildId;
+        try {
+            const { document } = await this.prayersManager.generate(this.textName, this.textParam);
+            if (buildId === this.buildId) {
+                runInAction(() => {
+                    this.fullDocument = document;
+                    this.showDocument();
+                });
+            }
+        } catch (error) {
+            this.logger.error('Failed to build the text again.', error instanceof Error ? error : undefined);
+        }
+    }
+
+    /** Shows the generated text in the praying mode. */
+    @action private showDocument(): void {
+        if (!this.fullDocument) {
+            return;
+        }
+        const document = this.hasPrayingModes ? applyPrayingMode(this.fullDocument, this.prayingMode) : this.fullDocument;
+        this.document = document;
+        this.sections = this.toReaderSections(document);
+        this.repetitionSections = new Set();
+    }
+
     @action setRepetition(sectionIndex: number, isOn: boolean): void {
         const sections = new Set(this.repetitionSections);
         if (isOn) {
@@ -246,6 +309,7 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
             return;
         }
         this.generated = true;
+        const buildId = ++this.buildId;
 
         await this.runLongWork(async () => {
             runInAction(() => (this.isLoading = true));
@@ -260,11 +324,12 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
                     }
                 }
 
-                const sections = this.toReaderSections(result.document);
-
                 runInAction(() => {
-                    this.document = result.document;
-                    this.sections = sections;
+                    // Unless the user has already asked for another text (see `setIsInMourningHouse`).
+                    if (buildId === this.buildId) {
+                        this.fullDocument = result.document;
+                        this.showDocument();
+                    }
                     if (result.warning) {
                         this.message = { level: 'warning', text: result.warning };
                     } else if (result.failed) {

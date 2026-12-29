@@ -201,9 +201,15 @@ export class Parashot {
     }
 
     private *createHaftarah(haftarah: string): Iterable<ParagraphModel> {
-        yield new ParagraphModel(this.A.HaftarahBlessingTitle, this.ctx.current.BeforeHaftarahBlessing);
+        // The blessings are said only in a minyan (issue #70).
+        const blessing = (title: string, text: string) => {
+            const p = new ParagraphModel(title, text);
+            p.part = 'minyan';
+            return p;
+        };
+        yield blessing(this.A.HaftarahBlessingTitle, this.ctx.current.BeforeHaftarahBlessing);
         yield new ParagraphModel(this.A.HaftarahTitle, new RunModel(haftarah));
-        yield new ParagraphModel(this.A.AfterHaftarahTitle, this.ctx.current.AfterHaftarahBlessing);
+        yield blessing(this.A.AfterHaftarahTitle, this.ctx.current.AfterHaftarahBlessing);
     }
 
     private *getCholHaMoedPesach(jc: JewishCalendar): Iterable<ParagraphModel> {

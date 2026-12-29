@@ -207,7 +207,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
         }
 
         if (torahReadingAdded) {
-            lastSpan = this.addTorahReadingEnding();
+            lastSpan = this.endTorahReading();
         }
 
         if (hasMusaf) {
@@ -307,6 +307,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
     protected abstract getShmoneEsre(prayer: Prayer): ShmoneEsreBase;
 
     protected addTachanun(): SpanModel | null {
+        const start = this.items.length;
         let showTachanun = false;
 
         // On a fast, Slichot come after the Amida, before Avinu Malkenu and Tachanun.
@@ -319,7 +320,12 @@ export abstract class ShacharitBase extends SpansPrayerBase {
             showTachanun = true;
         }
 
-        showTachanun = this.dayInfo.isTachanunDay(this.getNusach()) || showTachanun;
+        if (this.isInMourningHouse) {
+            // What was added stays (the Slichot and Avinu Malkenu), and the Kadish comes after it.
+            return this.items.length > start ? this.items[this.items.length - 1] : null;
+        }
+
+        showTachanun = this.saysTachanun() || showTachanun;
 
         if (showTachanun) {
             const tachanun = new SpanModel(this.A.TachanunTitle);
@@ -411,6 +417,10 @@ export abstract class ShacharitBase extends SpansPrayerBase {
 
         if (this.shouldAddHallelEnding(hallelMode)) {
             hallel.add(this.T.HallelEnding4);
+        }
+
+        if (this.isInMourningHouse && hallelMode === HallelMode.Partial && this.dayInfo.jewishCalendar.isRoshChodesh()) {
+            hallel.paragraphs.forEach((p) => (p.part = 'mournerHallel'));
         }
 
         this.items.push(hallel);
@@ -614,6 +624,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
         span.add(this.H.getHalfKadish(dayInfo));
 
         this.addTextAfterTorahReading(span);
+        this.markAroundTorahReading(span);
 
         return true;
     }
@@ -630,6 +641,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
                 jc.setInIsrael(false);
 
                 if (
+                    !this.isInMourningHouse &&
                     !jc.isRoshChodesh() &&
                     yomTov() !== JewishCalendar.SUCCOS &&
                     yomTov() !== JewishCalendar.CHOL_HAMOED_SUCCOS &&
@@ -676,7 +688,7 @@ export abstract class ShacharitBase extends SpansPrayerBase {
         try {
             const ps = new Parashot(this.ctx).getParashaReadingForShacharit(this.dayInfo.jewishCalendar);
 
-            span.addRange(ps);
+            this.addTorahVerses(span, ps);
         } catch (ex) {
             this.ctx.env.logger.error(
                 `Failed to create Torah reading. Date: ${this.dayInfo.jewishCalendar.toString()}, Prayer: ${this.constructor.name}.`,
@@ -689,8 +701,15 @@ export abstract class ShacharitBase extends SpansPrayerBase {
 
     protected abstract addTorahReadingEnding(): SpanModel;
 
+    /** Adds the Torah's putting back; what is added to the span later isn't part of it. */
+    protected endTorahReading(): SpanModel {
+        const span = this.addTorahReadingEnding();
+        this.markAroundTorahReading(span);
+        return span;
+    }
+
     protected shouldSayLamnatzeach(): boolean {
-        if (this.dayInfo.jewishCalendar.isRoshChodesh()) {
+        if (this.isInMourningHouse || this.dayInfo.jewishCalendar.isRoshChodesh()) {
             return false;
         }
 

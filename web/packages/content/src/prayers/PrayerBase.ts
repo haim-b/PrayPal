@@ -18,6 +18,12 @@ import { toTextDocument } from './to-text-document';
 
 type Title = string | null | undefined;
 
+/** Baladi's line for the individual, in its Barchu. */
+const SAID_ALONE = /~יחיד אומר:~ ([^\n]+)/;
+/** A verse of the 13 Midot; the text before them (ויעבור) doesn't have it. */
+const MIDOT = /נו?צר חסד לאלפים/;
+const withoutNiqqud = (text: string) => text.replace(/[\u0591-\u05C7]/g, '');
+
 export abstract class PrayerBase<T extends SpanModel | ParagraphModel> {
     protected readonly items: T[] = [];
     title: Title;
@@ -105,6 +111,15 @@ export abstract class PrayerBase<T extends SpanModel | ParagraphModel> {
         return (this.helper ??= new PrayersHelper(this.ctx));
     }
 
+    protected get isInMourningHouse(): boolean {
+        return !!this.ctx.env.isInMourningHouse;
+    }
+
+    /** Whether Tachanun, and what depends on it, is said: by the day, and not in a mourner's house (issue #70). */
+    protected saysTachanun(isMincha = false): boolean {
+        return !this.isInMourningHouse && this.dayInfo.isTachanunDay(this.getNusach(), isMincha);
+    }
+
     protected abstract addStringFormat(
         text: string,
         argument: string | null | undefined,
@@ -130,6 +145,44 @@ export abstract class SpansPrayerBase extends PrayerBase<SpanModel> {
     constructor(ctx: ContentContext) {
         super(ctx);
         this.hasGroups = true;
+    }
+
+    async create(dayInfo: DayJewishInfo): Promise<void> {
+        try {
+            await super.create(dayInfo);
+        } finally {
+            // Also when it ends with a notice, which is thrown once the text is built.
+            this.markMinyanParts();
+        }
+    }
+
+    /** Marks Barchu and Tachanun's 13 Midot, wherever they're said, for the praying modes (issue #70). */
+    private markMinyanParts(): void {
+        for (const span of this.items) {
+            for (const p of span.paragraphs) {
+                const text = p.content.map((run) => run.text).join('');
+                if (text === this.T.Barchu) {
+                    p.part = 'minyan';
+                } else if (text === this.ctx.baladi.BarchuShacharit) {
+                    p.part = 'minyan';
+                    p.aloneText = SAID_ALONE.exec(text)?.[1];
+                } else if (span.title === this.A.TachanunTitle && MIDOT.test(withoutNiqqud(text))) {
+                    p.part = 'midot';
+                }
+            }
+        }
+    }
+
+    /** Marks what is said around the Torah reading, with the span's verses that are read marked already. */
+    protected markAroundTorahReading(span: SpanModel): void {
+        span.paragraphs.forEach((p) => (p.part ??= 'minyan'));
+    }
+
+    protected addTorahVerses(span: SpanModel, paragraphs: Iterable<ParagraphModel>): void {
+        for (const p of paragraphs) {
+            p.part ??= 'torahReading';
+            span.add(p);
+        }
     }
 
     protected addStringFormat(

@@ -53,6 +53,8 @@ export interface PrayerEnvironment {
     readonly nusach: Nusach;
     /** Whose wording the prayers have (issue #67); both when it isn't given. */
     readonly gender?: Gender;
+    /** The prayer is in a mourner's house (issue #70), so there is no Tachanun. */
+    readonly isInMourningHouse?: boolean;
     /** `Settings.IsInIsrael`. */
     readonly isInIsrael: boolean;
     /** `Settings.ShowVeanenu`. The Amida turns it off once the rain season is over, so it is writable. */

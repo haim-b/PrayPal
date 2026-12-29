@@ -1,31 +1,34 @@
-import type { Paragraph, Section, TextDocument } from '@praypal/contracts';
+import type { Paragraph, Run, Section, TextDocument } from '@praypal/contracts';
 import { instructionParts } from './instructions';
-import { ParagraphModel, SpanModel, SpecialControlModel } from './models';
+import { ParagraphModel, RunModel, SpanModel, SpecialControlModel } from './models';
 
 function orUndefined(value: string | null | undefined): string | undefined {
     return value === null || value === undefined ? undefined : value;
+}
+
+function toRuns(runs: readonly RunModel[]): Run[] {
+    return runs.flatMap((r) =>
+        instructionParts(r.text).map((part) => ({
+            text: part.text,
+            isHighlighted: r.isHighlighted,
+            isBold: r.isBold,
+            ...(part.isInstruction && { isInstruction: true }),
+        })),
+    );
 }
 
 export function toParagraph(p: ParagraphModel): Paragraph {
     return {
         title: orUndefined(p.title),
         subtitle: orUndefined(p.subTitle),
-        content:
-            p instanceof SpecialControlModel
-                ? p.special
-                : p.content.flatMap((r) =>
-                      instructionParts(r.text).map((part) => ({
-                          text: part.text,
-                          isHighlighted: r.isHighlighted,
-                          isBold: r.isBold,
-                          ...(part.isInstruction && { isInstruction: true }),
-                      })),
-                  ),
+        content: p instanceof SpecialControlModel ? p.special : toRuns(p.content),
         isCollapsible: p.isCollapsible,
         isExpanded: p.isExpanded,
         isLtr: p.isLtr,
         isTextStretched: p.isTextStretched,
         ...(p.isSilentOnly && { isSilentOnly: true }),
+        ...(p.part && { part: p.part }),
+        ...(p.aloneText && { aloneContent: toRuns([new RunModel(p.aloneText)]) }),
     };
 }
 

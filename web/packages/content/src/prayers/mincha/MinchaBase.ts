@@ -67,6 +67,7 @@ export abstract class MinchaBase extends SpansPrayerBase {
         let span = new SpanModel(this.A.TorahBookHotzaaTitle);
         this.items.push(span);
         this.addTorahBookHotzaa(span);
+        this.markAroundTorahReading(span);
 
         span = new SpanModel(this.A.TorahReadingAndHaftarahTitle);
         this.items.push(span);
@@ -76,11 +77,13 @@ export abstract class MinchaBase extends SpansPrayerBase {
         span.add(this.H.getHalfKadish(this.dayInfo));
 
         this.addAfterTorahReading(span);
+        this.markAroundTorahReading(span);
 
         // Torah book replacing:
         span = new SpanModel(this.A.TorahBookReplacingTitle);
         this.items.push(span);
         this.addTorahBookReplacing(span);
+        this.markAroundTorahReading(span);
     }
 
     protected abstract addTorahBookHotzaa(span: SpanModel): void;
@@ -90,7 +93,7 @@ export abstract class MinchaBase extends SpansPrayerBase {
         span.add(this.T.BrachaBeforeTorah);
         span.add(this.T.BrachaAfterTorah);
 
-        span.addRange(new Parashot(this.ctx).getParashaReadingForMincha(this.dayInfo.jewishCalendar));
+        this.addTorahVerses(span, new Parashot(this.ctx).getParashaReadingForMincha(this.dayInfo.jewishCalendar));
     }
 
     protected addAfterTorahReading(_span: SpanModel): void {}
@@ -111,11 +114,11 @@ export abstract class MinchaBase extends SpansPrayerBase {
     protected abstract getShmoneEsre(): ShmoneEsreBase;
 
     protected addTachanun(): boolean {
-        let showTachanun = this.dayInfo.isTachanunDay(this.getNusach(), true);
+        let showTachanun = this.saysTachanun(true);
 
         if (this.shouldAddAvinuMalkenu()) {
             this.addAvinuMalkenu();
-            showTachanun = true;
+            showTachanun = !this.isInMourningHouse;
         }
 
         if (showTachanun) {

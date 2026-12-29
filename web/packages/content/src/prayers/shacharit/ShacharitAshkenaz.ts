@@ -140,7 +140,7 @@ export class ShacharitAshkenaz extends ShacharitSfard {
         const torahReadingAdded = this.addTorahReading();
 
         if (torahReadingAdded) {
-            lastSpan = this.addTorahReadingEnding();
+            lastSpan = this.endTorahReading();
         }
 
         // קינות, once the Torah is back in the ark
@@ -194,6 +194,7 @@ export class ShacharitAshkenaz extends ShacharitSfard {
 
         const mourning = new ParagraphModel(A.InMourningHouseTitle, isTachanunDay ? this.P('Psalm49') : this.P('Psalm16'));
         mourning.isCollapsible = true;
+        mourning.isExpanded = this.isInMourningHouse;
         lastSpan.add(mourning);
 
         this.throwIfNotFullyHandled();

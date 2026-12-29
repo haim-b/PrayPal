@@ -20,7 +20,7 @@ export class ShmoneEsreBaladi extends ShmoneEsreBase {
     protected addPart3(): void {
         if (this.prayer !== Prayer.Arvit) {
             // In Aseret Yemei Teshuva the chazan goes on to ובכן too.
-            this.addText(this.dayInfo.aseretYameyTshuva ? splitBlessing(this.T.Kdusha)[0] : this.T.Kdusha);
+            this.addPart('repetition', () => this.addText(this.dayInfo.aseretYameyTshuva ? splitBlessing(this.T.Kdusha)[0] : this.T.Kdusha));
         }
 
         this.addThirdBlessing(this.prayer !== Prayer.Arvit);
@@ -83,7 +83,7 @@ export class ShmoneEsreBaladi extends ShmoneEsreBase {
 
     protected addPart3Musaf(): void {
         // TODO (from C#): In Hoshaana Raba put Kdushat Keter of Shabbat.
-        this.addText(this.T.KdushatKeter, this.A.KdushaTitle, true);
+        this.addPart('repetition', () => this.addText(this.T.KdushatKeter, this.A.KdushaTitle, true));
 
         this.addThirdBlessing(true);
     }

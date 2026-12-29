@@ -155,7 +155,7 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
 
         // The Torah is put back right after the reading.
         if (this.addTorahReading()) {
-            this.addTorahReadingEnding();
+            this.endTorahReading();
         }
 
         this.addKinnot(kinnot.afterTorah);
@@ -164,11 +164,12 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
 
         const kdushaDesidra = new SpanModel(A.KdushaDesidraTitle);
 
-        if (dayInfo.isTachanunDay(this.getNusach())) {
+        if (this.saysTachanun()) {
             kdushaDesidra.add(this.P('Psalm20'));
         }
 
-        if (!dayInfo.isTishaBeav) {
+        // In a mourner's house it starts from ואתה קדוש, as the text instructs.
+        if (!dayInfo.isTishaBeav && !this.isInMourningHouse) {
             kdushaDesidra.add(T.UvaLetzion);
         }
 
@@ -233,6 +234,7 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
         ] as const) {
             const paragraph = new ParagraphModel(title, this.P(`Psalm${psalm}`));
             paragraph.isCollapsible = true;
+            paragraph.isExpanded = this.isInMourningHouse && psalm === 49;
             span.add(paragraph);
         }
 
@@ -264,7 +266,14 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
         const T = this.T;
         const B = this.ctx.baladi;
         const dayInfo = this.dayInfo;
-        const showTachanun = dayInfo.isTachanunDay(this.getNusach());
+        const isTachanunDay = dayInfo.isTachanunDay(this.getNusach());
+        const showTachanun = this.saysTachanun();
+
+        if (isTachanunDay && !showTachanun && dayInfo.aseretYameyTshuva) {
+            // In a mourner's house Avinu Malkenu stays, without the Tachanun it is a part of.
+            this.addSpan(this.A.AvinuMalkenuTitle, T.AvinuMalkenu1);
+            return this.items[this.items.length - 1];
+        }
 
         if (showTachanun) {
             const tachanun = new SpanModel(this.A.TachanunTitle);
@@ -301,7 +310,7 @@ export class ShacharitBaladi extends ShacharitEdotHaMizrach {
     protected addPreTorahBookVerses(span: SpanModel): void {
         const B = this.ctx.baladi;
 
-        if (this.dayInfo.isTachanunDay(this.getNusach())) {
+        if (this.saysTachanun()) {
             span.add(this.T.PreST);
         } else {
             span.add(csFormat(B.PreSTNoTachanun, isMussafDay(this.dayInfo) ? NEW_LINE + B.PreSTNoTachanunWithMussaf : ''));

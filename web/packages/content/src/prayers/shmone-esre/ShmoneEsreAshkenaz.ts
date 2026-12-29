@@ -8,7 +8,9 @@ export class ShmoneEsreAshkenaz extends ShmoneEsreSfard {
         const aseretYameyTshuva = this.dayInfo.aseretYameyTshuva;
 
         if (this.prayer !== Prayer.Arvit) {
-            this.addStringFormat(this.T.Kdusha, aseretYameyTshuva ? this.T.SE03Hamelech : this.T.SE03Hael, aseretYameyTshuva, false, this.A.KdushaTitle, true);
+            this.addPart('repetition', () =>
+                this.addStringFormat(this.T.Kdusha, aseretYameyTshuva ? this.T.SE03Hamelech : this.T.SE03Hael, aseretYameyTshuva, false, this.A.KdushaTitle, true),
+            );
             this.addSilentOnly(() =>
                 this.addStringFormat(this.T.SE03, aseretYameyTshuva ? this.T.SE03Hamelech : this.T.SE03Hael, aseretYameyTshuva, false, this.A.InTfilatYachidTitle),
             );

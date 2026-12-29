@@ -3,7 +3,7 @@
  * They're mutable lists like the C# ones, so the ported documents can build them the same way;
  * `toTextDocument` turns the result into the contracts' plain `TextDocument`.
  */
-import type { SpecialContentKind } from '@praypal/contracts';
+import type { ParagraphPart, SpecialContentKind } from '@praypal/contracts';
 
 export class RunModel {
     constructor(
@@ -28,6 +28,10 @@ export class ParagraphModel {
     isTextStretched = false;
     /** New in this app: said in the individual's Amida but not in the chazan's repetition (issue #61). */
     isSilentOnly = false;
+    /** New in this app, for the praying modes (issue #70). */
+    part: ParagraphPart | undefined = undefined;
+    /** What someone praying alone says in place of a `minyan` paragraph. */
+    aloneText: string | undefined = undefined;
     private collapsible = false;
 
     /** The protected parameterless constructor (for SpecialControlModel). */

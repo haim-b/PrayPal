@@ -8,6 +8,7 @@ import {
     Gender,
     Nusach,
     Prayer,
+    PrayingMode,
     type CameraService,
     type CompassReading,
     type CompassService,
@@ -632,6 +633,41 @@ describe('TextReaderViewModel', () => {
             expect(interactionManager.interactionRequest).toBeFalsy();
             runInAction(() => (reader.isActive = false));
         });
+    });
+
+    it('prays in the chosen mode, kept for the next prayer (issue #70)', async () => {
+        const settings = fakeSettings();
+        const paragraph = { content: [], isCollapsible: false, isExpanded: true, isLtr: false, isTextStretched: false };
+        const generate = vi.fn<PrayersManager['generate']>(async () => ({
+            document: {
+                hasGroups: true,
+                sections: [
+                    { title: settings.get('isInMourningHouse') ? 'בית האבל' : 'תחנון', paragraphs: [paragraph] },
+                    { title: 'קדיש', paragraphs: [{ ...paragraph, part: 'kadish' }] },
+                ],
+            },
+            failed: false,
+            day: {} as DayJewishInfo,
+        }));
+        const { reader } = createReader('Mincha', generate, settings);
+        const titles = () => reader.jumpTargets.map((target) => target.title);
+        runInAction(() => (reader.isActive = true));
+        await vi.waitFor(() => expect(titles()).toEqual(['תחנון', 'קדיש']));
+
+        // The mode shows the same text in another way; a mourner's house has another text.
+        reader.setPrayingMode(PrayingMode.Alone);
+        expect(titles()).toEqual(['תחנון']);
+        expect(reader.sections).toHaveLength(1);
+        expect(generate).toHaveBeenCalledTimes(1);
+
+        reader.setIsInMourningHouse(true);
+        await vi.waitFor(() => expect(titles()).toEqual(['בית האבל']));
+        expect(generate).toHaveBeenCalledTimes(2);
+
+        const next = createReader('Arvit', generate, settings).reader;
+        expect([next.hasPrayingModes, next.prayingMode, next.isInMourningHouse]).toEqual([true, PrayingMode.Alone, true]);
+        expect(createReader('BirkatHamazon', generate, settings).reader.hasPrayingModes).toBe(false);
+        runInAction(() => (reader.isActive = false));
     });
 
     it('shows each Amida as the repetition or the silent prayer, on its own (issue #61)', () => {
