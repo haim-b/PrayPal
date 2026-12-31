@@ -1,7 +1,7 @@
 /** Issue #58: Kiddush Levanah (Birkat HaLevanah) in every nusach. */
 import { describe, expect, it } from 'vitest';
 import { Nusach } from '@praypal/contracts';
-import { generatePlain } from './test-documents';
+import { generateDocument, generatePlain } from './test-documents';
 
 const NOW = new Date(2026, 10, 17, 21);
 const generate = (nusach: Nusach) => generatePlain('KiddushLevanah', nusach, NOW);
@@ -51,6 +51,14 @@ describe('Kiddush Levanah', () => {
             expect(kadish.isCollapsible).toBe(true);
             expect(kadish.text).toContain('יתגדל ויתקדש');
             expect(kadish.text).toContain('עשה שלום');
+        }
+    });
+
+    it('marks only the Kaddish Yatom, whose panel stays as the user left it', async () => {
+        for (const nusach of [Nusach.Sfard, Nusach.Ashkenaz, Nusach.EdotMizrach, Nusach.Baladi]) {
+            const { sections } = await generateDocument('KiddushLevanah', nusach, NOW);
+            const marked = sections.flatMap((s) => s.paragraphs.filter((p) => p.isKadishYatom).map((p) => p.title));
+            expect(marked).toEqual(nusach === Nusach.Sfard || nusach === Nusach.Ashkenaz ? ['קדיש יתום'] : []);
         }
     });
 

@@ -49,6 +49,8 @@ export interface Paragraph {
      */
     readonly isSilentOnly?: boolean;
     readonly part?: ParagraphPart;
+    /** A `kadish` that the mourners say: whether it is open is one choice for all of them, kept for the next prayers. */
+    readonly isKadishYatom?: boolean;
     /** What someone praying alone says in place of a `minyan` paragraph, which is otherwise left out. */
     readonly aloneContent?: readonly Run[];
 }
@@ -57,6 +59,8 @@ export interface Paragraph {
 export interface Section {
     readonly title?: string;
     readonly shortTitle?: string;
+    /** The title is on the panel of the section's Kadish, so the section has no heading of its own. */
+    readonly isTitleInPanel?: boolean;
     readonly paragraphs: readonly Paragraph[];
 }
 

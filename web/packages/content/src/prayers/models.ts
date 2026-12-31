@@ -30,6 +30,8 @@ export class ParagraphModel {
     isSilentOnly = false;
     /** New in this app, for the praying modes (issue #70). */
     part: ParagraphPart | undefined = undefined;
+    /** New in this app: its panel's state is remembered. */
+    isKadishYatom = false;
     /** What someone praying alone says in place of a `minyan` paragraph. */
     aloneText: string | undefined = undefined;
     private collapsible = false;

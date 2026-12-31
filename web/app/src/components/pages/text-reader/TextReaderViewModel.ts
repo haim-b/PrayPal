@@ -45,6 +45,8 @@ export interface ReaderItem {
 
 export interface ReaderSection {
     readonly title?: string;
+    /** The title is on a panel in the section, so there is no heading. */
+    readonly isTitleInPanel?: boolean;
     readonly items: readonly ReaderItem[];
 }
 
@@ -88,6 +90,8 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
     /** How the user prays, in the prayers that have modes (issue #70). Both are kept for the next prayers. */
     @observable prayingMode: PrayingMode;
     @observable isInMourningHouse: boolean;
+    /** Whether every Kadish Yatom is open, in all the modes; kept for the next prayers. */
+    @observable isKadishYatomOpen: boolean;
     @observable isLoading = false;
     /** The text scrolls by itself (issue #62), at a speed kept for the next texts. */
     @observable isAutoScrolling = false;
@@ -131,6 +135,7 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
         this.compass = compassFactory();
         this.prayingMode = settingsManager.get('prayingMode');
         this.isInMourningHouse = settingsManager.get('isInMourningHouse');
+        this.isKadishYatomOpen = settingsManager.get('isKadishYatomOpen');
         this.textSize = getTextSize(settingsManager);
         this.canPinchTextSize = getTextSizeMode(settingsManager) === 'pinch';
         this.autoScrollSpeed = clampAutoScrollSpeed(settingsManager.get('autoScrollSpeed'));
@@ -239,6 +244,11 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
         this.isInMourningHouse = value;
         void this.settingsManager.set('isInMourningHouse', value);
         void this.rebuild();
+    }
+
+    @action.bound setKadishYatomOpen(value: boolean): void {
+        this.isKadishYatomOpen = value;
+        void this.settingsManager.set('isKadishYatomOpen', value);
     }
 
     private async rebuild(): Promise<void> {
@@ -354,6 +364,7 @@ export class TextReaderViewModel extends PageViewModelBase implements RouteParam
 
         return document.sections.map((section) => ({
             title: section.title,
+            isTitleInPanel: section.isTitleInPanel,
             items: section.paragraphs.map((paragraph) => ({
                 index: index++,
                 paragraph,

@@ -216,7 +216,7 @@ export class PrayersHelper {
     }
 
     getKadishYatom(dayInfo: DayJewishInfo, includeTitle = true): ParagraphModel[] {
-        return asKadish([
+        const paragraphs = asKadish([
             createParagraphForStringFormat(
                 this.T.KadishYatom,
                 dayInfo.aseretYameyTshuva ? this.T.KadishLeelaAYT : this.T.KadishLeelaRegular,
@@ -227,6 +227,8 @@ export class PrayersHelper {
             )!,
             this.getOseShalom(dayInfo),
         ]);
+        paragraphs.forEach((p) => (p.isKadishYatom = true));
+        return paragraphs;
     }
 
     getKadishDerabanan(dayInfo: DayJewishInfo, includeTitle = true): ParagraphModel[] {

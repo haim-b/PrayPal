@@ -42,6 +42,17 @@ describe('reader rows', () => {
         expect(indexByAnchor.get('section-1')).toBe(3);
     });
 
+    it('has no heading for a section whose title is on its panel', () => {
+        const { rows, indexByAnchor, headingIndexes } = toReaderRows([
+            section('תחנון', 0),
+            { ...section('קדיש שלם', 1), isTitleInPanel: true },
+            section('קדיש יתום', 2),
+        ]);
+        expect(rows.map((row) => row.key)).toEqual(['section-0', 'paragraph-0', 'paragraph-1', 'section-2', 'paragraph-2']);
+        expect(headingIndexes).toEqual([0, 3]);
+        expect(indexByAnchor.get('section-1')).toBe(2);
+    });
+
     describe('with an Amida that is repeated (issue #61)', () => {
         const silentOnly = { ...paragraph, isSilentOnly: true } as Paragraph;
         const amida: ReaderSection = {

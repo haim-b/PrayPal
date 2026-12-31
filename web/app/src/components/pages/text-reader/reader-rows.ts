@@ -25,7 +25,7 @@ export interface ReaderRows {
 }
 
 /**
- * Flattens the sections into rows. A section without a title has no heading row, but its first paragraph's row
+ * Flattens the sections into rows. A section without a title (or with its title on its panel) has no heading row, but its first paragraph's row
  * still carries the section's anchor, so jumping to the section works.
  *
  * An Amida that is repeated has the repetition's button where the silent prayer ends (a Kadish may follow in the same
@@ -39,7 +39,7 @@ export function toReaderRows(sections: readonly ReaderSection[], repetitionSecti
     sections.forEach((section, sectionIndex) => {
         const sectionAnchor = sectionAnchorId(sectionIndex);
 
-        if (section.title) {
+        if (section.title && !section.isTitleInPanel) {
             headingIndexes.push(rows.length);
             indexByAnchor.set(sectionAnchor, rows.length);
             rows.push({ kind: 'heading', key: sectionAnchor, anchorId: sectionAnchor, title: section.title });

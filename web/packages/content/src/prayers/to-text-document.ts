@@ -28,6 +28,7 @@ export function toParagraph(p: ParagraphModel): Paragraph {
         isTextStretched: p.isTextStretched,
         ...(p.isSilentOnly && { isSilentOnly: true }),
         ...(p.part && { part: p.part }),
+        ...(p.isKadishYatom && { isKadishYatom: true }),
         ...(p.aloneText && { aloneContent: toRuns([new RunModel(p.aloneText)]) }),
     };
 }

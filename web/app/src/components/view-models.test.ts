@@ -664,8 +664,16 @@ describe('TextReaderViewModel', () => {
         await vi.waitFor(() => expect(titles()).toEqual(['בית האבל']));
         expect(generate).toHaveBeenCalledTimes(2);
 
+        // Whether the Kadish Yatom is open is kept too, in all the modes.
+        expect(reader.isKadishYatomOpen).toBe(false);
+        reader.setKadishYatomOpen(true);
+        reader.setPrayingMode(PrayingMode.Chazan);
+        expect(reader.isKadishYatomOpen).toBe(true);
+        reader.setPrayingMode(PrayingMode.Alone);
+
         const next = createReader('Arvit', generate, settings).reader;
         expect([next.hasPrayingModes, next.prayingMode, next.isInMourningHouse]).toEqual([true, PrayingMode.Alone, true]);
+        expect(next.isKadishYatomOpen).toBe(true);
         expect(createReader('BirkatHamazon', generate, settings).reader.hasPrayingModes).toBe(false);
         runInAction(() => (reader.isActive = false));
     });

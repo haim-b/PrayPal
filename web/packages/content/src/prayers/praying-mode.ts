@@ -9,12 +9,13 @@ export function hasPrayingModes(textName: string): boolean {
     return TEXTS_WITH_MODES.includes(textName);
 }
 
+/** Kadishim whose sections have no heading: the panel has the title. Kadish Yatom has one, so it's easy to find. */
+const KADISH_PANEL_TITLES: readonly string[] = [AppResources.HaziKadishTitle, AppResources.KadishShalemTitle, AppResources.KadishDerabananTitle];
+
 /** Headings that mean nothing alone; what else is said under them stays, under the heading before. */
 const MINYAN_TITLES: readonly string[] = [
-    AppResources.HaziKadishTitle,
-    AppResources.KadishShalemTitle,
+    ...KADISH_PANEL_TITLES,
     AppResources.KadishYatomTitle,
-    AppResources.KadishDerabananTitle,
     AppResources.AfterHazarahTitle,
 ];
 
@@ -30,6 +31,7 @@ export function applyPrayingMode(document: TextDocument, mode: PrayingMode): Tex
         .flatMap((section) => (mode === PrayingMode.Regular ? [section] : splitAmida(section, mode)))
         .map((section) => (mode === PrayingMode.Alone ? withoutMinyan(section) : section))
         .map((section) => joinParts(section, mode))
+        .map(withTitleInPanel)
         .filter((section) => section.paragraphs.length > 0);
 
     return { ...document, sections };
@@ -87,6 +89,11 @@ function withoutMinyan(section: Section): Section {
     return { ...section, title, paragraphs };
 }
 
+function withTitleInPanel(section: Section): Section {
+    const isInPanel = KADISH_PANEL_TITLES.includes(section.title ?? '') && section.paragraphs.some((p) => p.part === 'kadish');
+    return isInPanel ? { ...section, isTitleInPanel: true } : section;
+}
+
 /** Joins each Kadish into one paragraph that opens and closes, and so the other parts that are shown closed. */
 function joinParts(section: Section, mode: PrayingMode): Section {
     const joined: ParagraphPart[] = ['kadish', 'mournerHallel'];
@@ -135,6 +142,7 @@ function joinGroup(group: readonly Paragraph[], sectionTitle: string | undefined
         title: (isKadish ? first.title : undefined) ?? sectionTitle,
         content: first.part === 'mournerHallel' ? [instructionRun(MOURNER_HALLEL_NOTE + '\n\n'), ...content] : content,
         isCollapsible: true,
-        isExpanded: isKadish && mode === PrayingMode.Chazan,
+        // The chazan says the Kadishim, except the mourners'.
+        isExpanded: isKadish && !first.isKadishYatom && mode === PrayingMode.Chazan,
     };
 }

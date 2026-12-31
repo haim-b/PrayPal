@@ -47,8 +47,21 @@ for (const nusach of NUSACHS) {
                     }
                     expect(regular.filter((p) => p.part !== 'kadish')).toEqual(full.filter((p) => p.part !== 'kadish'));
 
-                    // Chazan: the Kadishim open, and each repeated Amida twice.
-                    expect(chazan.filter((p) => p.text.includes(KADISH)).map((p) => p.isExpanded)).toEqual(kadishim.map(() => true));
+                    // Only the Kadish Yatom keeps a heading; the other Kadishim's titles are on their panels.
+                    for (const mode of [Regular, Chazan]) {
+                        for (const section of applyPrayingMode(document, mode).sections) {
+                            const isPanelTitle = ['חצי קדיש', 'קדיש שלם', 'קדיש דרבנן'].includes(section.title ?? '');
+                            expect(!!section.isTitleInPanel, section.title).toBe(isPanelTitle);
+                            if (isPanelTitle) {
+                                expect(section.paragraphs.some((p) => p.isCollapsible && p.title === section.title)).toBe(true);
+                            }
+                        }
+                    }
+
+                    // Chazan: the Kadishim open (except the mourners'), and each repeated Amida twice.
+                    expect(chazan.filter((p) => p.text.includes(KADISH)).map((p) => p.isExpanded)).toEqual(
+                        kadishim.map((p) => p.title !== 'קדיש יתום'),
+                    );
                     const repeated = [...new Set(full.filter((p) => p.isSilentOnly).map((p) => p.section))];
                     expect(repeated).toHaveLength(prayer === 'Arvit' ? 0 : prayer === 'Shacharit' && (day === 'roshChodesh' || day === 'cholHamoed') ? 2 : 1);
                     for (const title of repeated) {

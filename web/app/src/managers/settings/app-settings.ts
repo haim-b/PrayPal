@@ -9,6 +9,8 @@ export interface AppSettings {
     /** How the user prayed last, for the next prayer too (issue #70). */
     prayingMode: PrayingMode;
     isInMourningHouse: boolean;
+    /** Whether the user left the Kadish Yatom open, for the next prayer too. */
+    isKadishYatomOpen: boolean;
     /** When the user's town celebrates Purim (issue #71). */
     purimDays: PurimDays;
     isInIsrael: boolean;
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
     gender: Gender.Both,
     prayingMode: PrayingMode.Regular,
     isInMourningHouse: false,
+    isKadishYatomOpen: false,
     purimDays: PurimDays.Fourteenth,
     isInIsrael: true,
     useLocation: false,
@@ -61,6 +64,7 @@ export const SETTING_KEYS: Readonly<Record<SettingName, string>> = {
     gender: 'Gender',
     prayingMode: 'PrayingMode',
     isInMourningHouse: 'IsInMourningHouse',
+    isKadishYatomOpen: 'IsKadishYatomOpen',
     purimDays: 'PurimDays',
     isInIsrael: 'IsInIsrael',
     useLocation: 'UseLocation',

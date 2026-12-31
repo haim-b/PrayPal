@@ -40,6 +40,7 @@ export abstract class KiddushLevanahBase extends SpansPrayerBase {
         const runs = paragraphs.flatMap((p, i) => (i === 0 ? [...p.content] : [new RunModel('\n\n'), ...p.content]));
         const kadish = new ParagraphModel(title, runs);
         kadish.isCollapsible = true;
+        kadish.isKadishYatom = paragraphs.some((p) => p.isKadishYatom);
         this.current.add(kadish);
     }
 

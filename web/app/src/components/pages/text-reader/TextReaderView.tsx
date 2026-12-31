@@ -252,12 +252,15 @@ export const TextReaderView = observer(({ viewModel: vm }: PropsWithViewModel<Te
                     {virtualizer.getVirtualItems().map((virtualRow) => {
                         const row = rows[virtualRow.index];
                         const top = virtualRow.start - scrollMargin;
+                        // Every Kadish Yatom opens and closes together, as the user last left it.
+                        const isKadishYatom = row.kind === 'item' && !!row.item.paragraph.isKadishYatom;
+                        const isPanelOpen = row.kind === 'item' ? openPanels.get(row.item.index) : undefined;
                         const content = (
                             <RowView
                                 row={row}
                                 onHeadingClick={openJumpList}
-                                isPanelOpen={row.kind === 'item' ? openPanels.get(row.item.index) : undefined}
-                                onPanelOpenChange={setPanelOpen}
+                                isPanelOpen={isKadishYatom ? vm.isKadishYatomOpen : isPanelOpen}
+                                onPanelOpenChange={isKadishYatom ? (_, open) => vm.setKadishYatomOpen(open) : setPanelOpen}
                                 onRepetitionChange={setRepetition}
                             />
                         );
